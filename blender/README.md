@@ -81,3 +81,29 @@ exhibits: those are overlaid by the site (spec §7.1).
 | `museum/themes.py` | Visual identity of each room |
 | `museum/materials.py` | Procedural materials (triplanar ashlar, floors, stars…) |
 | `museum/builder.py` | Mesh helpers (extruded polygons, arches, vaults, pilasters) |
+
+## Game export
+
+`export_game.py` prepares the museum for the Unity game in `game/`:
+
+```bash
+blender -b --factory-startup --python blender/export_game.py -- [--only hall,energie] [--texel 256]
+```
+
+For every room (or the `--only` ones) it bakes the procedural materials to
+image textures (`museum/bake.py`: colour, roughness, normal, emission; glass
+keeps a plain `glass` material) and writes `game/Assets/Museum/Rooms/<room>.glb`
+with the anchors the game looks for (`museum/anchors.py`): `item:<item-id>` on
+top of each plinth, `node:<node-id>` on the floor at each node, `slot` in front
+of the slot machine. `Rooms/anchors.json` lists them, with the items left
+without a plinth. It also copies `src/data` to `Resources/Data/` and converts
+the item pictures to PNG in `Resources/Images/`. Rooms and pictures no longer
+in the data are removed. A full export takes about half an hour on an RTX 3070.
+
+Tests run in Blender and exit with 1 on failure:
+
+```bash
+blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_anchors.py
+blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_bake.py
+blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_export.py
+```
