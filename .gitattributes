@@ -1,0 +1,4 @@
+game/**/*.glb filter=lfs diff=lfs merge=lfs -text
+game/**/*.png filter=lfs diff=lfs merge=lfs -text
+game/**/*.exr filter=lfs diff=lfs merge=lfs -text
+game/**/*.fbx filter=lfs diff=lfs merge=lfs -text
