@@ -10,6 +10,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 namespace Museum.Editor
 {
@@ -26,6 +30,12 @@ namespace Museum.Editor
         public const string SlotTag = "MuseumSlot";
         public const string PictureName = "Picture";
         public const string InputActionsPath = "Assets/Museum/Input/Museum.inputactions";
+        public const string LightingPath = "Assets/Museum/Scenes/Museum.lighting";
+        const string XrSamplePath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets";
+        public const string XrRigPath = XrSamplePath + "/Prefabs/XR Origin (XR Rig).prefab";
+        const string XrActionsPath = XrSamplePath + "/XRI Default Input Actions.inputactions";
+        /// <summary>Interaction layer 31, "Teleport" in XRI, the one of the starter rig's teleport interactor.</summary>
+        public const int TeleportInteractionLayer = 1 << 31;
 
         const float PictureWidth = 0.6f;
         const float FrameMargin = 0.03f;
@@ -34,6 +44,9 @@ namespace Museum.Editor
         // The Blender glTF exporter turns watts into candelas (x 683 / 4 pi); URP has no
         // physical exposure, so bring the lights back to Blender's radiometric scale.
         public const float BlenderLightFactor = 1f / 683f;
+        // glTF lights have no range; glTFast gives them 100 km, which the lightmapper turns into
+        // absurd values (thousands). A room is under 30 m across.
+        public const float BakedLightRange = 30f;
 
         [MenuItem("Museum/Build scene")]
         public static void Build()
@@ -65,13 +78,22 @@ namespace Museum.Editor
             {
                 var root = InstantiateRoom(room.Id);
                 foreach (var light in root.GetComponentsInChildren<Light>(true))
+                {
                     light.intensity *= BlenderLightFactor;
+                    light.lightmapBakeType = LightmapBakeType.Baked;
+                    light.shadows = LightShadows.Soft;
+                    light.range = BakedLightRange;
+                }
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var go = filter.gameObject;
                     if (go.GetComponent<MeshCollider>() == null)
                         go.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
-                    if (go.name.EndsWith("_sol")) go.layer = floorLayer;
+                    if (go.name.EndsWith("_sol"))
+                    {
+                        go.layer = floorLayer;
+                        go.AddComponent<TeleportationArea>().interactionLayers = TeleportInteractionLayer;
+                    }
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI |
                         StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
@@ -100,27 +122,89 @@ namespace Museum.Editor
             var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
             interactor.Panel = SheetPanel.Create(fonts);
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
-            AddPcPlayer(content, interactor);
+            AddPlayers(content, interactor);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            BakeLighting();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuild(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[museum] scene built: {content.Rooms.Count} rooms, " +
-                      $"{Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.None).Length} exhibits");
+                      $"{Object.FindObjectsByType<ExhibitAnchor>().Length} exhibits");
         }
 
-        /// <summary>The PC player, standing on the start node of the data.</summary>
-        static void AddPcPlayer(MuseumContent content, ExhibitInteractor interactor)
+        /// <summary>
+        /// The PC player and the XR rig, both on the start node of the data and saved inactive:
+        /// <see cref="PlayerMode"/> enables one at start.
+        /// </summary>
+        static void AddPlayers(MuseumContent content, ExhibitInteractor interactor)
         {
-            var start = Object.FindObjectsByType<NodeAnchor>(FindObjectsSortMode.None)
+            var start = Object.FindObjectsByType<NodeAnchor>()
                             .FirstOrDefault(n => n.NodeId == content.Meta.StartNode)
                         ?? throw new MuseumDataException($"start node \"{content.Meta.StartNode}\" has no anchor");
+            var pose = Spawn.At(start);
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath)
                           ?? throw new MuseumDataException($"{InputActionsPath} missing or not imported");
-            var player = PcPlayer.Create(Spawn.At(start), actions);
-            player.Exhibits = interactor;
-            interactor.Eye = player.Eye;
+            var pc = PcPlayer.Create(pose, actions);
+            pc.Exhibits = interactor;
+            interactor.Eye = pc.Eye;
+
+            var rigAsset = AssetDatabase.LoadAssetAtPath<GameObject>(XrRigPath)
+                           ?? throw new MuseumDataException($"{XrRigPath} missing: run Museum/Setup/XR");
+            var rig = (GameObject)PrefabUtility.InstantiatePrefab(rigAsset);
+            rig.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            var locomotion = rig.AddComponent<LocomotionSettings>();
+            locomotion.Controllers = rig.GetComponentsInChildren<ControllerInputActionManager>(true);
+            foreach (var c in locomotion.Controllers) c.smoothMotionEnabled = false; // teleport by default
+
+            var mode = new GameObject("Players").AddComponent<PlayerMode>();
+            mode.Pc = pc;
+            mode.Xr = rig;
+            mode.XrEye = rig.GetComponentsInChildren<Camera>(true).Single();
+            // The visible ray starts at the aim pose, not at the controller (grip) pose: point from there.
+            var right = locomotion.Controllers.Single(c => c.name == "Right Controller");
+            IXRRayProvider ray = right.GetComponentInChildren<NearFarInteractor>(true)
+                                 ?? throw new MuseumDataException("XR rig: no near-far interactor on the right controller");
+            mode.XrPointer = ray.GetOrCreateRayOrigin();
+            mode.XrSheetHand = locomotion.Controllers.Single(c => c.name == "Left Controller").transform;
+            // The asset may list a reference more than once (one per load): any of them points at the action.
+            mode.XrActivate = AssetDatabase.LoadAllAssetsAtPath(XrActionsPath).OfType<InputActionReference>()
+                                  .FirstOrDefault(r => r.action.actionMap.name == "XRI Right Interaction" && r.action.name == "Activate")
+                              ?? throw new MuseumDataException($"{XrActionsPath}: action XRI Right Interaction/Activate missing");
+            mode.Exhibits = interactor;
+            pc.gameObject.SetActive(false);
+            rig.SetActive(false);
+        }
+
+        /// <summary>Bakes the room lights into lightmaps (all lights are Baked: no realtime light cost on Quest).</summary>
+        static void BakeLighting()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(LightingPath);
+            if (settings == null)
+            {
+                settings = new LightingSettings { name = "Museum" };
+                AssetDatabase.CreateAsset(settings, LightingPath);
+            }
+            settings.bakedGI = true;
+            settings.realtimeGI = false;
+            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+            // MUSEUM_QUICK_BAKE=1: a coarse bake in a minute, to tune the lights.
+            var quick = System.Environment.GetEnvironmentVariable("MUSEUM_QUICK_BAKE") == "1";
+            settings.lightmapResolution = quick ? 2 : 10;
+            settings.lightmapPadding = 4;
+            settings.lightmapMaxSize = 2048;
+            settings.directionalityMode = LightmapsMode.NonDirectional;
+            settings.lightmapCompression = LightmapCompression.NormalQuality;
+            settings.directSampleCount = quick ? 8 : 32;
+            settings.indirectSampleCount = quick ? 32 : 256;
+            settings.environmentSampleCount = 128;
+            settings.maxBounces = 2;
+            settings.filteringMode = LightingSettings.FilterMode.Auto;
+            settings.ao = false;
+            EditorUtility.SetDirty(settings);
+            Lightmapping.lightingSettings = settings;
+            if (!Lightmapping.Bake()) throw new MuseumDataException("lightmap bake failed or was cancelled");
         }
 
         static GameObject InstantiateRoom(string roomId)
@@ -158,6 +242,7 @@ namespace Museum.Editor
             frame.transform.localPosition = new Vector3(0, 0, 0.012f);
             frame.transform.localScale = new Vector3(PictureWidth + 2 * FrameMargin, height + 2 * FrameMargin, 0.02f);
             frame.GetComponent<Renderer>().sharedMaterial = frameMaterial;
+            GameObjectUtility.SetStaticEditorFlags(frame, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
 
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "Image";

@@ -25,7 +25,7 @@ namespace Museum.Editor
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             var content = MuseumLoader.LoadFromResources();
-            var exhibits = Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.None)
+            var exhibits = Object.FindObjectsByType<ExhibitAnchor>()
                 .ToDictionary(a => a.ItemId, a => a.transform.position);
             var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
             Directory.CreateDirectory(folder);
@@ -37,7 +37,7 @@ namespace Museum.Editor
             var count = 0;
             try
             {
-                foreach (var node in Object.FindObjectsByType<NodeAnchor>(FindObjectsSortMode.None))
+                foreach (var node in Object.FindObjectsByType<NodeAnchor>())
                 {
                     var eye = node.transform.position + Vector3.up * Eye;
                     Shoot(camera, target, eye, Coordinates.YawDirection(0), Path.Combine(folder, $"{node.NodeId}.png"));
@@ -64,9 +64,9 @@ namespace Museum.Editor
         static int CaptureSheets(Camera camera, RenderTexture target, MuseumContent content, string folder)
         {
             Directory.CreateDirectory(folder);
-            var panel = Object.FindFirstObjectByType<ExhibitInteractor>(FindObjectsInactive.Include).Panel;
+            var panel = Object.FindAnyObjectByType<ExhibitInteractor>(FindObjectsInactive.Include).Panel;
             var count = 0;
-            foreach (var anchor in Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.None))
+            foreach (var anchor in Object.FindObjectsByType<ExhibitAnchor>())
             {
                 var item = content.GetItem(anchor.ItemId);
                 var eye = anchor.transform.position + anchor.Facing * 1.5f;

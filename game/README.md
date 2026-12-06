@@ -17,11 +17,14 @@ re-run the export. Room GLBs and pictures are stored with Git LFS.
 | `Assets/Museum/Generated/` | Picture and frame materials, generated with the scene |
 | `Assets/Museum/Tests/Editor/` | EditMode tests |
 | `Assets/Museum/Scripts/Sheets/` | Exhibit sheets: `SheetModel`, `ExhibitPicker`, `SheetPanel` (world-space canvas), `ExhibitInteractor` (E or click opens, Escape closes) |
-| `Assets/Museum/Scripts/Player/` | `PcPlayer`: first-person player on PC, added by `Museum/Build scene` on the start node (`Spawn.At`) |
+| `Assets/Museum/Scripts/Player/` | `PcPlayer` (first person on PC), `PlayerMode` (XR rig when an OpenXR display runs, PC player otherwise), `LocomotionSettings` (XR teleport or smooth movement); both players start on the start node (`Spawn.At`) |
 | `Assets/Museum/Input/` | `Museum.inputactions`: PC controls |
 | `Assets/Museum/Fonts/` | Inter (SIL OFL) and its TextMeshPro assets, made by `Museum/Setup/Sheet fonts` |
 | `Assets/TextMesh Pro/` | TextMeshPro essential resources (shaders, settings) |
 | `Assets/Settings/` | URP assets (PC and mobile) |
+| `Assets/Museum/Scenes/Museum/`, `Museum.lighting` | Lightmaps baked by `Museum/Build scene` (EXR, Git LFS) and the lighting settings |
+| `Assets/Samples/XR Interaction Toolkit/` | XRI Starter Assets: the XR rig, its input actions (imported by `Museum/Setup/XR`, do not edit) |
+| `Assets/XR/` | XR plug-in management: OpenXR loader, Touch controller profile |
 
 Tests, from the repository root (WSL):
 
@@ -42,6 +45,18 @@ U="/mnt/d/Unity/Hub/Editor/6000.5.4f1/Editor/Unity.exe"
 
 Lights come from Blender: the builder divides their intensity by 683, the
 lumens-per-watt factor the glTF exporter applied, as URP has no physical exposure.
+They are all **Baked** (no realtime light cost on Quest) with a 30 m range: glTF
+lights have none and glTFast's 100 km makes the lightmapper return absurd values.
+The full bake takes about 5 minutes; `MUSEUM_QUICK_BAKE=1` (with `WSLENV=MUSEUM_QUICK_BAKE`
+from WSL) bakes a coarse version in under 2 minutes, for tuning only.
+
+XR setup (once, and after a package update): `Museum/Setup/XR`
+(`-executeMethod Museum.Editor.XrSetup.Run`) sets OpenXR with the Oculus Touch
+profile, renames the quality levels to `PC` and `Quest` (Quest halves the room
+textures, 2048 to 1024 px), caps item pictures at 1024 px on Android, turns on
+lightmap UVs for the room GLBs and imports the XRI Starter Assets. The Android
+module is not installed yet: the Meta Quest feature group and the Android
+loader are set once it is, by re-running the command.
 
 The sheet fonts have static atlases holding Latin-1, French typography and every
 character of the content. After adding text with new characters, run
@@ -51,3 +66,9 @@ rebuild the scene; `SheetPanelTests` fails on any missing glyph.
 PC controls (keys are physical: WASD is ZQSD on an AZERTY keyboard): ZQSD or the
 arrows walk, Shift runs, the mouse looks, E or a click opens the sheet of the exhibit
 looked at. Escape closes the sheet, or frees the cursor; a click captures it again.
+
+XR controls (XR rig, picked at start when a headset or the Meta XR Simulator runs):
+right stick forward to teleport (on the floors only), sticks left/right turn by
+45°, the right trigger opens the sheet of the exhibit the right hand points at (or
+closes it when pointing at nothing). The left menu button switches to smooth
+movement with the sticks, kept between visits (`museum.smoothLocomotion`).

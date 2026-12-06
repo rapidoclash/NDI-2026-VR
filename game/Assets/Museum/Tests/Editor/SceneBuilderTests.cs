@@ -23,7 +23,7 @@ namespace Museum.Tests
         }
 
         static T[] All<T>() where T : Object =>
-            Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Object.FindObjectsByType<T>(FindObjectsInactive.Include);
 
         [Test]
         public void OneExhibitAnchorPerItem()

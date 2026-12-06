@@ -22,7 +22,7 @@ namespace Museum.Tests
         }
 
         static T[] All<T>() where T : Object =>
-            Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Object.FindObjectsByType<T>(FindObjectsInactive.Include);
 
         NodeAnchor StartNode() => All<NodeAnchor>().Single(n => n.NodeId == content.Meta.StartNode);
 

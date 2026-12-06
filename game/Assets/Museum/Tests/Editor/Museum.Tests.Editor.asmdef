@@ -10,7 +10,11 @@
         "Museum.Sheets",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
-        "Museum.Player"
+        "Museum.Player",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.InputSystem",
+        "Unity.XR.Interaction.Toolkit.Samples.StarterAssets"
     ],
     "includePlatforms": [
         "Editor"

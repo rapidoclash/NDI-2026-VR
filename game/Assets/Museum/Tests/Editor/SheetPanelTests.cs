@@ -25,6 +25,51 @@ namespace Museum.Tests
             Object.DestroyImmediate(panel.gameObject);
         }
 
+        [Test]
+        public void InHandTheSheetFollowsTheControllerAtTabletSize()
+        {
+            var hand = new GameObject("Left Controller").transform;
+            try
+            {
+                hand.SetPositionAndRotation(new Vector3(1, 1.2f, 2), Quaternion.Euler(0, 40, 0));
+                panel.AttachTo(hand);
+                Assert.AreEqual(hand, panel.transform.parent);
+                var width = ((RectTransform)panel.transform).rect.width * panel.transform.lossyScale.x;
+                Assert.AreEqual(SheetPanel.HandWidthMetres, width, 0.001f);
+                // Above the controller, read by a player behind it: the canvas forward points away.
+                Assert.Greater(panel.transform.localPosition.y, 0.1f);
+                Assert.Greater(Vector3.Dot(panel.transform.forward, hand.forward), 0.5f);
+                hand.position += Vector3.right;
+                Assert.AreEqual(2f, panel.transform.position.x, 0.2f);
+            }
+            finally
+            {
+                panel.transform.SetParent(null); // the hand would take the panel with it
+                Object.DestroyImmediate(hand.gameObject);
+            }
+        }
+
+        [Test]
+        public void BesideAnExhibitTheSheetIsBackInTheWorldAtFullSize()
+        {
+            var hand = new GameObject("Left Controller").transform;
+            var exhibit = new GameObject("item:test").AddComponent<Museum.World.ExhibitAnchor>();
+            try
+            {
+                exhibit.Facing = Vector3.forward;
+                panel.AttachTo(hand);
+                panel.PlaceBeside(exhibit, new Vector3(0, 1.6f, 2));
+                Assert.IsNull(panel.transform.parent);
+                var width = ((RectTransform)panel.transform).rect.width * panel.transform.lossyScale.x;
+                Assert.AreEqual(SheetPanel.WidthMetres, width, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hand.gameObject);
+                Object.DestroyImmediate(exhibit.gameObject);
+            }
+        }
+
         static string Fill(string pattern, int length) =>
             string.Concat(Enumerable.Repeat(pattern, length / pattern.Length + 1)).Substring(0, length);
 

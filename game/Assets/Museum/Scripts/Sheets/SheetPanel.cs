@@ -12,6 +12,10 @@ namespace Museum.Sheets
     public class SheetPanel : MonoBehaviour
     {
         public const float WidthMetres = 0.9f, HeightMetres = 1.2f;
+        /// <summary>Width of the sheet held on an XR controller, like a tablet.</summary>
+        public const float HandWidthMetres = 0.27f;
+        const float HandTilt = 25f;         // degrees, top leaning away to face the eyes
+        const float HandLift = 0.05f;       // from the controller to the bottom of the sheet
         const float PixelsPerMetre = 1000f;
         const float Width = WidthMetres * PixelsPerMetre, Height = HeightMetres * PixelsPerMetre;
         const float Side = 0.85f;           // from the exhibit to the panel centre, sideways
@@ -69,9 +73,27 @@ namespace Museum.Sheets
             gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// On an XR controller, held like a tablet: above it, tilted towards the eyes, and
+        /// following the hand until <see cref="PlaceBeside"/> or <see cref="Hide"/>.
+        /// </summary>
+        public void AttachTo(Transform hand)
+        {
+            var scale = HandWidthMetres / WidthMetres;
+            var half = HeightMetres * scale / 2;
+            var tilt = HandTilt * Mathf.Deg2Rad;
+            transform.SetParent(hand, false);
+            transform.localScale = Vector3.one * scale / PixelsPerMetre;
+            // Canvas forward along the controller's: the player behind the hand reads its face.
+            transform.localRotation = Quaternion.Euler(HandTilt, 0, 0);
+            transform.localPosition = new Vector3(0, HandLift + half * Mathf.Cos(tilt), 0.03f + half * Mathf.Sin(tilt));
+        }
+
         /// <summary>Beside the exhibit, on the player's side, turned towards the player.</summary>
         public void PlaceBeside(ExhibitAnchor exhibit, Vector3 eye)
         {
+            transform.SetParent(null, false);
+            transform.localScale = Vector3.one / PixelsPerMetre;
             var facing = exhibit.Facing;
             var side = Vector3.Cross(Vector3.up, facing).normalized;
             var toEye = eye - exhibit.transform.position;
