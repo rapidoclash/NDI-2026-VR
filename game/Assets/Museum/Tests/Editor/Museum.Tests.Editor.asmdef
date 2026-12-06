@@ -9,7 +9,8 @@
         "Museum.Editor",
         "Museum.Sheets",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Museum.Player"
     ],
     "includePlatforms": [
         "Editor"

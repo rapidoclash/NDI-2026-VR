@@ -5,7 +5,9 @@
         "Museum.Data",
         "Museum.World",
         "Museum.Sheets",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Museum.Player",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

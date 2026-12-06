@@ -17,6 +17,8 @@ re-run the export. Room GLBs and pictures are stored with Git LFS.
 | `Assets/Museum/Generated/` | Picture and frame materials, generated with the scene |
 | `Assets/Museum/Tests/Editor/` | EditMode tests |
 | `Assets/Museum/Scripts/Sheets/` | Exhibit sheets: `SheetModel`, `ExhibitPicker`, `SheetPanel` (world-space canvas), `ExhibitInteractor` (E or click opens, Escape closes) |
+| `Assets/Museum/Scripts/Player/` | `PcPlayer`: first-person player on PC, added by `Museum/Build scene` on the start node (`Spawn.At`) |
+| `Assets/Museum/Input/` | `Museum.inputactions`: PC controls |
 | `Assets/Museum/Fonts/` | Inter (SIL OFL) and its TextMeshPro assets, made by `Museum/Setup/Sheet fonts` |
 | `Assets/TextMesh Pro/` | TextMeshPro essential resources (shaders, settings) |
 | `Assets/Settings/` | URP assets (PC and mobile) |
@@ -45,3 +47,7 @@ The sheet fonts have static atlases holding Latin-1, French typography and every
 character of the content. After adding text with new characters, run
 `Museum/Setup/Sheet fonts` (`-executeMethod Museum.Editor.SheetSetup.Run`), then
 rebuild the scene; `SheetPanelTests` fails on any missing glyph.
+
+PC controls (keys are physical: WASD is ZQSD on an AZERTY keyboard): ZQSD or the
+arrows walk, Shift runs, the mouse looks, E or a click opens the sheet of the exhibit
+looked at. Escape closes the sheet, or frees the cursor; a click captures it again.

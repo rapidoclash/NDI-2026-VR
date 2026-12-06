@@ -2,11 +2,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Player;
 using Museum.Sheets;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace Museum.Editor
@@ -23,6 +25,7 @@ namespace Museum.Editor
         public const string FloorLayer = "Floor";
         public const string SlotTag = "MuseumSlot";
         public const string PictureName = "Picture";
+        public const string InputActionsPath = "Assets/Museum/Input/Museum.inputactions";
 
         const float PictureWidth = 0.6f;
         const float FrameMargin = 0.03f;
@@ -97,6 +100,7 @@ namespace Museum.Editor
             var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
             interactor.Panel = SheetPanel.Create(fonts);
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
+            AddPcPlayer(content, interactor);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -104,6 +108,19 @@ namespace Museum.Editor
             AssetDatabase.SaveAssets();
             Debug.Log($"[museum] scene built: {content.Rooms.Count} rooms, " +
                       $"{Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.None).Length} exhibits");
+        }
+
+        /// <summary>The PC player, standing on the start node of the data.</summary>
+        static void AddPcPlayer(MuseumContent content, ExhibitInteractor interactor)
+        {
+            var start = Object.FindObjectsByType<NodeAnchor>(FindObjectsSortMode.None)
+                            .FirstOrDefault(n => n.NodeId == content.Meta.StartNode)
+                        ?? throw new MuseumDataException($"start node \"{content.Meta.StartNode}\" has no anchor");
+            var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath)
+                          ?? throw new MuseumDataException($"{InputActionsPath} missing or not imported");
+            var player = PcPlayer.Create(Spawn.At(start), actions);
+            player.Exhibits = interactor;
+            interactor.Eye = player.Eye;
         }
 
         static GameObject InstantiateRoom(string roomId)
