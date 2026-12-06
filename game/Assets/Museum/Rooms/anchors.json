@@ -1,0 +1,567 @@
+{
+  "rooms": {
+    "hall": {
+      "anchors": [
+        {
+          "kind": "slot",
+          "id": null,
+          "room": "hall",
+          "position": [
+            7.25,
+            5.0,
+            0.0
+          ],
+          "yaw": -90.0
+        },
+        {
+          "kind": "node",
+          "id": "hall",
+          "room": "hall",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "energie": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "essor-photovoltaique",
+          "room": "energie",
+          "position": [
+            14.8886,
+            4.1271,
+            1.3221
+          ],
+          "yaw": 75.0
+        },
+        {
+          "kind": "item",
+          "id": "batteries-lithium-ion",
+          "room": "energie",
+          "position": [
+            19.9114,
+            5.4729,
+            1.3221
+          ],
+          "yaw": -105.0
+        },
+        {
+          "kind": "item",
+          "id": "reacteur-fusion-france",
+          "room": "energie",
+          "position": [
+            14.8886,
+            -4.1271,
+            1.3221
+          ],
+          "yaw": 105.0
+        },
+        {
+          "kind": "item",
+          "id": "electricite-sans-fil",
+          "room": "energie",
+          "position": [
+            19.9114,
+            -5.4729,
+            1.3221
+          ],
+          "yaw": -75.0
+        },
+        {
+          "kind": "node",
+          "id": "energie-entree",
+          "room": "energie",
+          "position": [
+            17.4,
+            4.8,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "energie-fond",
+          "room": "energie",
+          "position": [
+            17.4,
+            -4.8,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "historique": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "twitter-reseaux-sociaux",
+          "room": "historique",
+          "position": [
+            3.9107,
+            19.8432,
+            1.3221
+          ],
+          "yaw": 160.0
+        },
+        {
+          "kind": "item",
+          "id": "accord-de-paris",
+          "room": "historique",
+          "position": [
+            6.7917,
+            19.0712,
+            1.3221
+          ],
+          "yaw": -130.0
+        },
+        {
+          "kind": "item",
+          "id": "ia-generative-societe",
+          "room": "historique",
+          "position": [
+            10.7615,
+            10.7615,
+            1.3221
+          ],
+          "yaw": 45.0
+        },
+        {
+          "kind": "item",
+          "id": "traites-identite-numerique",
+          "room": "historique",
+          "position": [
+            14.4385,
+            14.4385,
+            1.3221
+          ],
+          "yaw": -135.0
+        },
+        {
+          "kind": "node",
+          "id": "historique-entree",
+          "room": "historique",
+          "position": [
+            4.8,
+            17.4,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "historique-fond",
+          "room": "historique",
+          "position": [
+            12.6,
+            12.6,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "ia": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "iphone-capteurs",
+          "room": "ia",
+          "position": [
+            10.7615,
+            -10.7615,
+            1.3221
+          ],
+          "yaw": 135.0
+        },
+        {
+          "kind": "item",
+          "id": "transformer",
+          "room": "ia",
+          "position": [
+            15.1901,
+            -12.3734,
+            1.3221
+          ],
+          "yaw": -95.0
+        },
+        {
+          "kind": "item",
+          "id": "ia-multimodale",
+          "room": "ia",
+          "position": [
+            14.4385,
+            -14.4385,
+            1.3221
+          ],
+          "yaw": -45.0
+        },
+        {
+          "kind": "item",
+          "id": "assistants-ingenierie",
+          "room": "ia",
+          "position": [
+            4.1271,
+            -14.8886,
+            1.3221
+          ],
+          "yaw": 165.0
+        },
+        {
+          "kind": "item",
+          "id": "interface-cerveau-machine",
+          "room": "ia",
+          "position": [
+            7.2432,
+            -18.2893,
+            1.3221
+          ],
+          "yaw": -70.0
+        },
+        {
+          "kind": "item",
+          "id": "ia-symbiotiques",
+          "room": "ia",
+          "position": [
+            5.4729,
+            -19.9114,
+            1.3221
+          ],
+          "yaw": -15.0
+        },
+        {
+          "kind": "node",
+          "id": "ia-entree",
+          "room": "ia",
+          "position": [
+            12.6,
+            -12.6,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "ia-fond",
+          "room": "ia",
+          "position": [
+            4.8,
+            -17.4,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "espace": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "telescope-kepler",
+          "room": "espace",
+          "position": [
+            -5.4729,
+            -19.9114,
+            1.3221
+          ],
+          "yaw": 15.0
+        },
+        {
+          "kind": "item",
+          "id": "spacex-reutilisable",
+          "room": "espace",
+          "position": [
+            -4.1271,
+            -14.8886,
+            1.3221
+          ],
+          "yaw": -165.0
+        },
+        {
+          "kind": "item",
+          "id": "cryosommeil",
+          "room": "espace",
+          "position": [
+            -14.4385,
+            -14.4385,
+            1.3221
+          ],
+          "yaw": 45.0
+        },
+        {
+          "kind": "item",
+          "id": "voyages-mars",
+          "room": "espace",
+          "position": [
+            -10.7615,
+            -10.7615,
+            1.3221
+          ],
+          "yaw": -135.0
+        },
+        {
+          "kind": "node",
+          "id": "espace-entree",
+          "room": "espace",
+          "position": [
+            -4.8,
+            -17.4,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "espace-fond",
+          "room": "espace",
+          "position": [
+            -12.6,
+            -12.6,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "sport": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "phelps-pekin",
+          "room": "sport",
+          "position": [
+            -18.2893,
+            -7.2432,
+            1.3221
+          ],
+          "yaw": 20.0
+        },
+        {
+          "kind": "item",
+          "id": "curry-trois-points",
+          "room": "sport",
+          "position": [
+            -19.8432,
+            -5.6893,
+            1.3221
+          ],
+          "yaw": 70.0
+        },
+        {
+          "kind": "item",
+          "id": "mayer-decathlon",
+          "room": "sport",
+          "position": [
+            -19.6517,
+            -3.5,
+            1.3221
+          ],
+          "yaw": 120.0
+        },
+        {
+          "kind": "item",
+          "id": "jo-paris-2024",
+          "room": "sport",
+          "position": [
+            -14.9568,
+            -3.9107,
+            1.3221
+          ],
+          "yaw": -110.0
+        },
+        {
+          "kind": "item",
+          "id": "duplantis-perche",
+          "room": "sport",
+          "position": [
+            -19.6712,
+            -1.9917,
+            1.3221
+          ],
+          "yaw": 40.0
+        },
+        {
+          "kind": "item",
+          "id": "marathon-sous-2h",
+          "room": "sport",
+          "position": [
+            -20.6,
+            -0.0,
+            1.3221
+          ],
+          "yaw": 90.0
+        },
+        {
+          "kind": "item",
+          "id": "cr7-1000-buts",
+          "room": "sport",
+          "position": [
+            -19.6712,
+            1.9917,
+            1.3221
+          ],
+          "yaw": 140.0
+        },
+        {
+          "kind": "item",
+          "id": "grand-chelem-25",
+          "room": "sport",
+          "position": [
+            -15.4,
+            -0.0,
+            1.3221
+          ],
+          "yaw": -90.0
+        },
+        {
+          "kind": "item",
+          "id": "saut-9-metres",
+          "room": "sport",
+          "position": [
+            -19.6517,
+            3.5,
+            1.3221
+          ],
+          "yaw": 60.0
+        },
+        {
+          "kind": "item",
+          "id": "utmb-sous-15h",
+          "room": "sport",
+          "position": [
+            -19.8432,
+            5.6893,
+            1.3221
+          ],
+          "yaw": 110.0
+        },
+        {
+          "kind": "item",
+          "id": "cent-metres-9-50",
+          "room": "sport",
+          "position": [
+            -18.2893,
+            7.2432,
+            1.3221
+          ],
+          "yaw": 160.0
+        },
+        {
+          "kind": "item",
+          "id": "nba-100-points",
+          "room": "sport",
+          "position": [
+            -14.9568,
+            3.9107,
+            1.3221
+          ],
+          "yaw": -70.0
+        },
+        {
+          "kind": "node",
+          "id": "sport-entree",
+          "room": "sport",
+          "position": [
+            -17.4,
+            -4.8,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "sport-milieu",
+          "room": "sport",
+          "position": [
+            -18.0,
+            0.0,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "sport-fond",
+          "room": "sport",
+          "position": [
+            -17.4,
+            4.8,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "ville": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "lusail-2006",
+          "room": "ville",
+          "position": [
+            -14.4385,
+            14.4385,
+            1.3221
+          ],
+          "yaw": 135.0
+        },
+        {
+          "kind": "item",
+          "id": "lusail-2026",
+          "room": "ville",
+          "position": [
+            -10.7615,
+            10.7615,
+            1.2312
+          ],
+          "yaw": -45.0
+        },
+        {
+          "kind": "item",
+          "id": "lusail-2046",
+          "room": "ville",
+          "position": [
+            -3.9107,
+            19.8432,
+            1.3221
+          ],
+          "yaw": -160.0
+        },
+        {
+          "kind": "node",
+          "id": "ville-entree",
+          "room": "ville",
+          "position": [
+            -12.6,
+            12.6,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "ville-fond",
+          "room": "ville",
+          "position": [
+            -4.8,
+            17.4,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    }
+  }
+}

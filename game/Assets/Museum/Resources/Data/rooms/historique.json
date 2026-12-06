@@ -1,0 +1,83 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "historique",
+  "kind": "theme",
+  "name": "Historique",
+  "tagline": "D'où l'on vient, pour comprendre où l'on va",
+  "color": "#a0785a",
+  "entryNode": "historique-entree",
+  "nodes": [
+    {
+      "id": "historique-entree",
+      "name": "Entrée de la salle Historique",
+      "panorama": "/panoramas/historique-entree.webp",
+      "plan": { "x": 58, "y": 21 },
+      "links": [{ "to": "hall" }, { "to": "historique-fond" }],
+      "markers": [
+        { "item": "twitter-reseaux-sociaux", "yaw": -20, "pitch": -1 },
+        { "item": "accord-de-paris", "yaw": 50, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "ia-generative-societe", "yaw": 138, "pitch": 0 },
+        { "item": "traites-identite-numerique", "yaw": 107, "pitch": 0 }
+      ]
+    },
+    {
+      "id": "historique-fond",
+      "name": "Galerie des archives",
+      "panorama": "/panoramas/historique-fond.webp",
+      "plan": { "x": 71, "y": 29 },
+      "links": [{ "to": "historique-entree" }, { "to": "energie-entree" }],
+      "markers": [
+        { "item": "ia-generative-societe", "yaw": -135, "pitch": -1 },
+        { "item": "traites-identite-numerique", "yaw": 45, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "twitter-reseaux-sociaux", "yaw": -50, "pitch": 0 },
+        { "item": "accord-de-paris", "yaw": -42, "pitch": 0 }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "twitter-reseaux-sociaux",
+      "source": "reel",
+      "year": 2006,
+      "title": "Twitter et l'essor des réseaux sociaux",
+      "authors": "Jack Dorsey, Noah Glass, Biz Stone et Evan Williams (San Francisco)",
+      "summary": "Lancé en 2006, Twitter permet de publier des messages très courts, lisibles par tous et en temps réel. La même année, Facebook s'ouvre à tous les internautes : les réseaux sociaux deviennent un lieu central de l'information, du débat et de la mobilisation.",
+      "anecdote": "Le tout premier tweet, publié le 21 mars 2006, disait simplement « just setting up my twttr ».",
+      "image": "/images/historique/twitter-reseaux-sociaux.webp"
+    },
+    {
+      "id": "accord-de-paris",
+      "source": "reel",
+      "year": 2016,
+      "title": "L'Accord de Paris sur le climat",
+      "authors": "Les pays membres de la Convention climat de l'ONU (COP21)",
+      "summary": "Adopté à Paris fin 2015 puis signé en 2016, cet accord engage presque tous les pays du monde à contenir le réchauffement nettement sous 2 °C, en visant 1,5 °C. Chaque pays fixe ses propres objectifs et doit les revoir à la hausse tous les cinq ans.",
+      "anecdote": "Le jour de l'ouverture des signatures, le 22 avril 2016 à New York, 175 parties l'ont signé : un record pour un accord international en une seule journée.",
+      "image": "/images/historique/accord-de-paris.webp"
+    },
+    {
+      "id": "ia-generative-societe",
+      "source": "reel",
+      "year": 2024,
+      "title": "L'IA générative entre dans la société",
+      "authors": "Usagers, entreprises, écoles et législateurs du monde entier",
+      "summary": "Textes, images, musique, code : les IA génératives s'invitent dans la culture, l'éducation et le travail. En 2024, l'Union européenne adopte l'AI Act, première grande loi encadrant l'intelligence artificielle, et le débat s'ouvre sur la place à donner aux systèmes autonomes.",
+      "anecdote": "Lancé fin 2022, ChatGPT a atteint environ 100 millions d'utilisateurs en deux mois : du jamais vu pour une application grand public.",
+      "image": "/images/historique/ia-generative-societe.webp"
+    },
+    {
+      "id": "traites-identite-numerique",
+      "source": "fiction",
+      "year": 2031,
+      "title": "Les traités de l'identité numérique",
+      "authors": "Organisations internationales et États signataires",
+      "summary": "Premiers traités internationaux qui protègent l'identité numérique de chaque personne et fixent les droits et devoirs des systèmes autonomes : ce qu'ils peuvent décider seuls, et qui répond de leurs actes.",
+      "anecdote": "Le texte final a été relu par des délégués humains… et par trois IA chargées de chercher les failles juridiques.",
+      "image": "/images/historique/traites-identite-numerique.webp"
+    }
+  ]
+}

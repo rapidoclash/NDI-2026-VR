@@ -1,0 +1,106 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "ia",
+  "kind": "theme",
+  "name": "IA",
+  "tagline": "Des machines qui pensent avec nous",
+  "color": "#7a6bb0",
+  "entryNode": "ia-entree",
+  "nodes": [
+    {
+      "id": "ia-entree",
+      "name": "Entrée de la salle IA",
+      "panorama": "/panoramas/ia-entree.webp",
+      "plan": { "x": 71, "y": 71 },
+      "links": [{ "to": "energie-fond" }, { "to": "ia-fond" }],
+      "markers": [
+        { "item": "iphone-capteurs", "yaw": -45, "pitch": -1 },
+        { "item": "transformer", "yaw": 85, "pitch": -1 },
+        { "item": "ia-multimodale", "yaw": 135, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "assistants-ingenierie", "yaw": -105, "pitch": 0 },
+        { "item": "interface-cerveau-machine", "yaw": -137, "pitch": 0 }
+      ]
+    },
+    {
+      "id": "ia-fond",
+      "name": "Atelier des esprits",
+      "panorama": "/panoramas/ia-fond.webp",
+      "plan": { "x": 58, "y": 79 },
+      "links": [{ "to": "ia-entree" }, { "to": "espace-entree" }],
+      "markers": [
+        { "item": "assistants-ingenierie", "yaw": -15, "pitch": -1 },
+        { "item": "interface-cerveau-machine", "yaw": 110, "pitch": -1 },
+        { "item": "ia-symbiotiques", "yaw": 165, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "iphone-capteurs", "yaw": 42, "pitch": 0 },
+        { "item": "transformer", "yaw": 64, "pitch": 0 },
+        { "item": "ia-multimodale", "yaw": 73, "pitch": 0 }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "iphone-capteurs",
+      "source": "reel",
+      "year": 2007,
+      "title": "L'iPhone et les capteurs dans la poche",
+      "authors": "Apple, présenté par Steve Jobs le 9 janvier 2007",
+      "summary": "Un téléphone sans clavier, piloté au doigt, qui embarque accéléromètre, capteurs de proximité et de luminosité, puis GPS et caméras. Les smartphones mettent des capteurs dans toutes les poches et produisent les données qui nourriront les futurs modèles d'IA.",
+      "anecdote": "Le premier iPhone n'avait pas de boutique d'applications : l'App Store n'est arrivé qu'en juillet 2008.",
+      "image": "/images/ia/iphone-capteurs.webp"
+    },
+    {
+      "id": "transformer",
+      "source": "reel",
+      "year": 2017,
+      "title": "Le Transformer : « Attention Is All You Need »",
+      "authors": "Ashish Vaswani et sept coauteurs (Google)",
+      "summary": "Cet article décrit le Transformer, une architecture de réseau de neurones fondée sur le mécanisme d'« attention ». Elle devient le socle des grands modèles de langage modernes.",
+      "anecdote": "Dans « GPT », le T signifie Transformer. Les huit auteurs de l'article sont indiqués comme contributeurs égaux, dans un ordre tiré au hasard.",
+      "image": "/images/ia/transformer.webp"
+    },
+    {
+      "id": "ia-multimodale",
+      "source": "reel",
+      "year": 2023,
+      "title": "IA multimodales, agents et IA locale",
+      "authors": "Laboratoires de recherche et entreprises du monde entier (2023-2026)",
+      "summary": "De 2023 à 2026, les modèles comprennent à la fois le texte, l'image, le son et la vidéo. Ils deviennent des agents capables d'enchaîner des actions avec des outils logiciels, et des versions compactes fonctionnent directement sur les téléphones et les ordinateurs.",
+      "anecdote": "Certaines de ces IA peuvent tourner sans connexion internet, directement sur un ordinateur portable.",
+      "image": "/images/ia/ia-multimodale.webp"
+    },
+    {
+      "id": "assistants-ingenierie",
+      "source": "fiction",
+      "year": 2031,
+      "title": "Les assistants d'ingénierie",
+      "authors": "Laboratoires de recherche du monde entier",
+      "summary": "Des IA qui conçoivent, simulent et testent des prototypes physiques de bout en bout : elles proposent un plan, lancent les simulations, pilotent l'imprimante 3D et analysent les essais.",
+      "anecdote": "Le premier prototype entièrement conçu par un assistant était… une meilleure charnière de porte de placard.",
+      "image": "/images/ia/assistants-ingenierie.webp"
+    },
+    {
+      "id": "interface-cerveau-machine",
+      "source": "fiction",
+      "year": 2038,
+      "title": "Les interfaces cerveau-machine non invasives",
+      "authors": "Équipes de neurosciences et d'ingénierie du monde entier",
+      "summary": "Un simple casque léger, sans chirurgie, permet de contrôler des outils ou de communiquer par l'intention. Une avancée décisive pour les personnes paralysées ou privées de la parole.",
+      "anecdote": "Les premiers utilisateurs ont dû apprendre à ne pas penser trop fort à leur liste de courses.",
+      "image": "/images/ia/interface-cerveau-machine.webp"
+    },
+    {
+      "id": "ia-symbiotiques",
+      "source": "fiction",
+      "year": 2046,
+      "title": "Les écosystèmes d'IA symbiotiques",
+      "authors": "Villes, hôpitaux et centres de recherche du monde entier",
+      "summary": "Des réseaux d'IA coopèrent avec les humains pour gérer les villes, la santé préventive et la recherche fondamentale. Chaque décision reste expliquée, contestable et validée par des personnes.",
+      "anecdote": "Leur charte tient en une phrase : « Aider, expliquer, ne jamais décider seule ».",
+      "image": "/images/ia/ia-symbiotiques.webp"
+    }
+  ]
+}

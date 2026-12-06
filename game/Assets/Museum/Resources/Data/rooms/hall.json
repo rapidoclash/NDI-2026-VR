@@ -1,0 +1,21 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "hall",
+  "kind": "hall",
+  "name": "Hall",
+  "tagline": "Votre visite commence ici",
+  "color": "#b8ad96",
+  "entryNode": "hall",
+  "nodes": [
+    {
+      "id": "hall",
+      "name": "Centre du hall",
+      "panorama": "/panoramas/hall.webp",
+      "plan": { "x": 50, "y": 50 },
+      "links": [{ "to": "historique-entree" }, { "to": "ville-fond" }],
+      "markers": [],
+      "slotMachine": { "yaw": 56, "pitch": -2 }
+    }
+  ],
+  "items": []
+}
