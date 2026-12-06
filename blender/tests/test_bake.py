@@ -62,5 +62,14 @@ def main():
     check(std > 0.01, f'floor colour is uniform (std {std:.4f})')
     print(f'[test_bake] bake ok: {len(meshes)} meshes, {len(written)} images, floor std {std:.3f}', flush=True)
 
+    # An object joining glowing and plain materials (the espace masonry and its starry vault):
+    # only the glow is baked into the emission map, the plain stone stays black.
+    bake.bake_room(bpy.data.collections['salle_espace'], OUT, texel_per_m=32)
+    emit = bpy.data.images.load(os.path.join(OUT, 'espace_maconnerie_emit.png'))
+    red = list(emit.pixels)[0::4]
+    lit = sum(1 for p in red if p > 0.5) / len(red)
+    check(lit < 0.1, f'espace masonry emission map is {lit:.0%} lit: plain stone baked as glowing')
+    print(f'[test_bake] espace masonry emission ok: {lit:.1%} lit', flush=True)
+
 
 main()

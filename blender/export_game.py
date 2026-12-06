@@ -55,17 +55,51 @@ def picture_target(image):
     return contained(os.path.join(IMAGES_DIR, stem + '.png'), IMAGES_DIR)
 
 
+def prune(root, keep):
+    """Remove the files under `root` not in `keep`, with their Unity .meta, then empty folders.
+
+    The .meta of kept files stay: Unity keeps their GUIDs and import settings.
+    """
+    keep = {os.path.normcase(os.path.abspath(k)) for k in keep}
+    for folder, dirs, files in os.walk(root, topdown=False):
+        for name in files:
+            path = os.path.join(folder, name)
+            owner = path[:-len('.meta')] if name.endswith('.meta') else path
+            if os.path.normcase(os.path.abspath(owner)) not in keep:
+                os.remove(path)
+        for name in dirs:
+            sub = os.path.join(folder, name)
+            if not os.listdir(sub):
+                os.rmdir(sub)
+                if os.path.isfile(sub + '.meta'):
+                    os.remove(sub + '.meta')
+
+
+def _folders(paths, root):
+    """Every folder between `root` and the given files (their .meta are kept too)."""
+    out = set()
+    for p in paths:
+        d = os.path.dirname(p)
+        while os.path.normcase(d) != os.path.normcase(root) and d.startswith(root):
+            out.add(d)
+            d = os.path.dirname(d)
+    return out
+
+
 def export_content():
     """Copy the data files and convert the item pictures, removing stale ones."""
     museum, rooms = load_data()
-    shutil.rmtree(DATA_DIR, ignore_errors=True)
-    os.makedirs(os.path.join(DATA_DIR, 'rooms'))
-    shutil.copyfile(os.path.join(SRC_DATA, 'museum.json'), os.path.join(DATA_DIR, 'museum.json'))
+    os.makedirs(os.path.join(DATA_DIR, 'rooms'), exist_ok=True)
+    data = [os.path.join(DATA_DIR, 'museum.json')]
+    shutil.copyfile(os.path.join(SRC_DATA, 'museum.json'), data[0])
     for room in rooms:
         src = data_file(os.path.join(SRC_DATA, 'rooms'), room['id'])
-        shutil.copyfile(src, data_file(os.path.join(DATA_DIR, 'rooms'), room['id']))
+        data.append(data_file(os.path.join(DATA_DIR, 'rooms'), room['id']))
+        shutil.copyfile(src, data[-1])
+    prune(DATA_DIR, data + list(_folders(data, DATA_DIR)))
 
-    shutil.rmtree(IMAGES_DIR, ignore_errors=True)
+    os.makedirs(IMAGES_DIR, exist_ok=True)
+    pictures = []
     count = 0
     for room in rooms:
         for item in room.get('items', []):
@@ -81,7 +115,9 @@ def export_content():
             image.file_format = 'PNG'
             image.save()
             bpy.data.images.remove(image)
+            pictures.append(target)
             count += 1
+    prune(IMAGES_DIR, pictures + list(_folders(pictures, IMAGES_DIR)))
     print(f'[museum] content: {len(rooms)} rooms, {count} pictures')
 
 

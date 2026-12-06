@@ -27,77 +27,6 @@
       ],
       "skipped": []
     },
-    "energie": {
-      "anchors": [
-        {
-          "kind": "item",
-          "id": "essor-photovoltaique",
-          "room": "energie",
-          "position": [
-            14.8886,
-            4.1271,
-            1.3221
-          ],
-          "yaw": 75.0
-        },
-        {
-          "kind": "item",
-          "id": "batteries-lithium-ion",
-          "room": "energie",
-          "position": [
-            19.9114,
-            5.4729,
-            1.3221
-          ],
-          "yaw": -105.0
-        },
-        {
-          "kind": "item",
-          "id": "reacteur-fusion-france",
-          "room": "energie",
-          "position": [
-            14.8886,
-            -4.1271,
-            1.3221
-          ],
-          "yaw": 105.0
-        },
-        {
-          "kind": "item",
-          "id": "electricite-sans-fil",
-          "room": "energie",
-          "position": [
-            19.9114,
-            -5.4729,
-            1.3221
-          ],
-          "yaw": -75.0
-        },
-        {
-          "kind": "node",
-          "id": "energie-entree",
-          "room": "energie",
-          "position": [
-            17.4,
-            4.8,
-            0.0
-          ],
-          "yaw": -0.0
-        },
-        {
-          "kind": "node",
-          "id": "energie-fond",
-          "room": "energie",
-          "position": [
-            17.4,
-            -4.8,
-            0.0
-          ],
-          "yaw": -0.0
-        }
-      ],
-      "skipped": []
-    },
     "historique": {
       "anchors": [
         {
@@ -162,6 +91,77 @@
           "position": [
             12.6,
             12.6,
+            0.0
+          ],
+          "yaw": -0.0
+        }
+      ],
+      "skipped": []
+    },
+    "energie": {
+      "anchors": [
+        {
+          "kind": "item",
+          "id": "essor-photovoltaique",
+          "room": "energie",
+          "position": [
+            14.8886,
+            4.1271,
+            1.3221
+          ],
+          "yaw": 75.0
+        },
+        {
+          "kind": "item",
+          "id": "batteries-lithium-ion",
+          "room": "energie",
+          "position": [
+            19.9114,
+            5.4729,
+            1.3221
+          ],
+          "yaw": -105.0
+        },
+        {
+          "kind": "item",
+          "id": "reacteur-fusion-france",
+          "room": "energie",
+          "position": [
+            14.8886,
+            -4.1271,
+            1.3221
+          ],
+          "yaw": 105.0
+        },
+        {
+          "kind": "item",
+          "id": "electricite-sans-fil",
+          "room": "energie",
+          "position": [
+            19.9114,
+            -5.4729,
+            1.3221
+          ],
+          "yaw": -75.0
+        },
+        {
+          "kind": "node",
+          "id": "energie-entree",
+          "room": "energie",
+          "position": [
+            17.4,
+            4.8,
+            0.0
+          ],
+          "yaw": -0.0
+        },
+        {
+          "kind": "node",
+          "id": "energie-fond",
+          "room": "energie",
+          "position": [
+            17.4,
+            -4.8,
             0.0
           ],
           "yaw": -0.0

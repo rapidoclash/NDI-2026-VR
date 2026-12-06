@@ -167,11 +167,17 @@ def _material_output(mat):
 
 
 class _Rewire:
-    """Temporarily feeds a Principled input into an Emission shader for baking."""
+    """Temporarily feeds a Principled input into an Emission shader for baking.
 
-    def __init__(self, mat, input_name):
+    For 'Emission Color' the strength is baked too, divided by `strength` (the one the baked
+    material gets): a plain material, whose Emission Color is white with a strength of 0,
+    bakes black, and a mask wired into the strength (stars) shows.
+    """
+
+    def __init__(self, mat, input_name, strength=1.0):
         self.mat = mat
         self.input_name = input_name
+        self.strength = strength
 
     def __enter__(self):
         tree = self.mat.node_tree
@@ -179,6 +185,7 @@ class _Rewire:
         self.previous = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].is_linked else None
         self.emit = tree.nodes.new('ShaderNodeEmission')
         self.emit.inputs['Strength'].default_value = 1.0
+        self.scale = None
         bsdfs = _principled_nodes(self.mat)
         if bsdfs:
             linked, value = _source_socket(bsdfs[0], self.input_name)
@@ -188,8 +195,21 @@ class _Rewire:
                 self.emit.inputs['Color'].default_value = (value, value, value, 1.0)
             else:
                 self.emit.inputs['Color'].default_value = tuple(value)
+            if self.input_name == 'Emission Color':
+                self._bake_strength(tree, bsdfs[0])
         tree.links.new(self.emit.outputs['Emission'], out.inputs['Surface'])
         return self
+
+    def _bake_strength(self, tree, bsdf):
+        linked, value = _source_socket(bsdf, 'Emission Strength')
+        if linked is None:
+            self.emit.inputs['Strength'].default_value = value / self.strength
+            return
+        self.scale = tree.nodes.new('ShaderNodeMath')
+        self.scale.operation = 'MULTIPLY'
+        self.scale.inputs[1].default_value = 1.0 / self.strength
+        tree.links.new(linked, self.scale.inputs[0])
+        tree.links.new(self.scale.outputs[0], self.emit.inputs['Strength'])
 
     def __exit__(self, *exc):
         tree = self.mat.node_tree
@@ -197,6 +217,8 @@ class _Rewire:
         if self.previous is not None:
             tree.links.new(self.previous, out.inputs['Surface'])
         tree.nodes.remove(self.emit)
+        if self.scale is not None:
+            tree.nodes.remove(self.scale)
 
 
 def _new_image(name, size, non_color):
@@ -208,7 +230,7 @@ def _new_image(name, size, non_color):
     return image
 
 
-def _bake_pass(scene, obj, image, kind, rewire=None):
+def _bake_pass(scene, obj, image, kind, rewire=None, strength=1.0):
     mats = [s.material for s in obj.material_slots if s.material]
     added = []
     for mat in mats:
@@ -221,7 +243,7 @@ def _bake_pass(scene, obj, image, kind, rewire=None):
     bpy.context.view_layer.objects.active = obj
     try:
         if rewire:
-            contexts = [_Rewire(m, rewire) for m in mats]
+            contexts = [_Rewire(m, rewire, strength) for m in mats]
             for c in contexts:
                 c.__enter__()
             try:
@@ -280,7 +302,7 @@ def _bake_object(scene, obj, out_dir, texel_per_m, max_px):
     emit = None
     if _emits(obj):
         emit = _new_image(f'{obj.name}_emit', size, False)
-        _bake_pass(scene, obj, emit, 'EMIT', rewire='Emission Color')
+        _bake_pass(scene, obj, emit, 'EMIT', rewire='Emission Color', strength=_emission_strength(obj))
         images.append(emit)
     written = [_save(im, out_dir) for im in images]
     _assign(obj, _baked_material(obj, color, rough, normal, emit))
