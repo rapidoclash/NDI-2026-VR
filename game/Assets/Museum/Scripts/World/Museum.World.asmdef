@@ -1,0 +1,16 @@
+{
+    "name": "Museum.World",
+    "rootNamespace": "Museum.World",
+    "references": [
+        "Museum.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -2,7 +2,8 @@
     "name": "Museum.Editor",
     "rootNamespace": "Museum.Editor",
     "references": [
-        "Museum.Data"
+        "Museum.Data",
+        "Museum.World"
     ],
     "includePlatforms": [
         "Editor"

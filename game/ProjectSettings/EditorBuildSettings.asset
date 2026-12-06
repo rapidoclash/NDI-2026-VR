@@ -4,6 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Museum/Scenes/Museum.unity
+    guid: f6c19a5b7a899074993f9d266fc0324d
   m_configObjects: {}
-  m_UseUCBPForAssetBundles: 0

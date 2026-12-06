@@ -4,7 +4,9 @@
     "references": [
         "Museum.Data",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Museum.World",
+        "Museum.Editor"
     ],
     "includePlatforms": [
         "Editor"
