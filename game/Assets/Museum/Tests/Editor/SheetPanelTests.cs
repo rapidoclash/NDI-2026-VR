@@ -1,0 +1,129 @@
+using System.Linq;
+using Museum.Data;
+using Museum.Editor;
+using Museum.Sheets;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+
+namespace Museum.Tests
+{
+    /// <summary>The panel built with the project fonts, filled with real and longest texts.</summary>
+    public class SheetPanelTests
+    {
+        SheetPanel panel;
+
+        [SetUp]
+        public void CreatePanel()
+        {
+            panel = SheetPanel.Create(SheetSetup.LoadFonts());
+        }
+
+        [TearDown]
+        public void DestroyPanel()
+        {
+            Object.DestroyImmediate(panel.gameObject);
+        }
+
+        static string Fill(string pattern, int length) =>
+            string.Concat(Enumerable.Repeat(pattern, length / pattern.Length + 1)).Substring(0, length);
+
+        /// <summary>Texts at the schema's maximum lengths, with accents and typographic marks.</summary>
+        static SheetModel Longest(string image) => new SheetModel(
+            "x", "Énergie", new Color(0.83f, 0.6f, 0.16f), "2046",
+            Fill("Réussite « exceptionnelle » d’été ", 100),
+            Fill("Équipe franco-québécoise, Université d’Orléans – ", 150),
+            Fill("Où l’humanité a réussi, à côté des défis… Ça a changé l’été — très vite. ", 500),
+            "Le saviez-vous ?",
+            Fill("Dès l’aube, Noël à l’île, où ça bouge ; « tout » change… ", 300),
+            image);
+
+        static void AssertInside(SheetPanel panel, string label)
+        {
+            Canvas.ForceUpdateCanvases();
+            var bounds = panel.ContentRect;
+            foreach (var text in panel.GetComponentsInChildren<TMP_Text>())
+            {
+                text.ForceMeshUpdate();
+                Assert.IsFalse(text.isTextOverflowing, $"{label}: {text.name} overflows");
+                Assert.IsFalse(text.isTextTruncated, $"{label}: {text.name} is truncated");
+                var corners = new Vector3[4];
+                text.rectTransform.GetWorldCorners(corners);
+                foreach (var c in corners)
+                {
+                    var local = (Vector2)bounds.InverseTransformPoint(c);
+                    var r = bounds.rect;
+                    Assert.IsTrue(local.x >= r.xMin - 0.5f && local.x <= r.xMax + 0.5f &&
+                                  local.y >= r.yMin - 0.5f && local.y <= r.yMax + 0.5f,
+                                  $"{label}: {text.name} leaves the panel");
+                }
+            }
+        }
+
+        [Test]
+        public void LongestTextsFitWithAPicture()
+        {
+            panel.Show(Longest("Images/energie/essor-photovoltaique"));
+            AssertInside(panel, "longest with picture");
+            Assert.IsTrue(panel.ShowsPicture);
+        }
+
+        [Test]
+        public void LongestTextsFitWithoutAPicture()
+        {
+            panel.Show(Longest(null));
+            AssertInside(panel, "longest without picture");
+            Assert.IsFalse(panel.ShowsPicture);
+            Assert.AreEqual("2046", panel.BigYear);
+        }
+
+        [Test]
+        public void EveryRealItemFitsAndHasAllItsGlyphs()
+        {
+            var content = MuseumLoader.LoadFromResources();
+            foreach (var item in content.Rooms.SelectMany(r => r.Items))
+            {
+                panel.Show(SheetModel.From(item, content.GetRoom(item.RoomId)));
+                Assert.AreEqual(item.Id, panel.ShownItemId);
+                AssertInside(panel, item.Id);
+                foreach (var text in panel.GetComponentsInChildren<TMP_Text>())
+                    Assert.IsTrue(text.font.HasCharacters(text.text, out System.Collections.Generic.List<char> missing),
+                                  $"{item.Id}: {text.name} misses {new string(missing?.ToArray() ?? new char[0])}");
+            }
+        }
+
+        [Test]
+        public void TypographicMarksHaveGlyphs()
+        {
+            panel.Show(Longest(null));
+            foreach (var text in panel.GetComponentsInChildren<TMP_Text>())
+                Assert.IsTrue(text.font.HasCharacters("’«»–—…ÉéèêàçôîïùœŒ", out System.Collections.Generic.List<char> missing),
+                              $"{text.name} misses {new string(missing?.ToArray() ?? new char[0])}");
+        }
+
+        [Test]
+        public void ShortTextsLeaveTheSpaceToThePicture()
+        {
+            var content = MuseumLoader.LoadFromResources();
+            var item = content.GetItem("spacex-reutilisable");
+            panel.Show(SheetModel.From(item, content.GetRoom(item.RoomId)));
+            Canvas.ForceUpdateCanvases();
+            foreach (var name in new[] { "Meta", "Room", "Title", "Anecdote" })
+            {
+                var rt = (RectTransform)panel.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+                Assert.LessOrEqual(rt.rect.height, UnityEngine.UI.LayoutUtility.GetPreferredHeight(rt) + 1f, name + " height");
+            }
+            var pill = (RectTransform)panel.GetComponentsInChildren<Transform>(true).First(t => t.name == "Room");
+            Assert.LessOrEqual(pill.rect.width, UnityEngine.UI.LayoutUtility.GetPreferredWidth(pill) + 1f, "pill width");
+        }
+
+        [Test]
+        public void HideClearsTheShownItem()
+        {
+            panel.Show(Longest(null));
+            panel.Hide();
+            Assert.IsNull(panel.ShownItemId);
+            Assert.IsFalse(panel.gameObject.activeSelf);
+        }
+    }
+}

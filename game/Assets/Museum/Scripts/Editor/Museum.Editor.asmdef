@@ -3,7 +3,9 @@
     "rootNamespace": "Museum.Editor",
     "references": [
         "Museum.Data",
-        "Museum.World"
+        "Museum.World",
+        "Museum.Sheets",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

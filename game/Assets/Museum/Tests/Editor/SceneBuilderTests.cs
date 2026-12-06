@@ -78,6 +78,16 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void OneInteractorWithAHiddenSheet()
+        {
+            var interactors = All<Museum.Sheets.ExhibitInteractor>();
+            Assert.AreEqual(1, interactors.Length);
+            Assert.IsNotNull(interactors[0].Panel);
+            Assert.IsFalse(interactors[0].Panel.gameObject.activeSelf);
+            Assert.IsNotNull(interactors[0].Hint);
+        }
+
+        [Test]
         public void LightsAreBackToBlenderScale()
         {
             var lights = All<Light>();

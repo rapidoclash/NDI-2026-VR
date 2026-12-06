@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Sheets;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -45,7 +46,8 @@ namespace Museum.Editor
 
             var floorLayer = ProjectTags.EnsureLayer(FloorLayer);
             ProjectTags.EnsureTag(SlotTag);
-            ResetGeneratedFolder();
+            if (!AssetDatabase.IsValidFolder(GeneratedFolder)) AssetDatabase.CreateFolder("Assets/Museum", "Generated");
+            used.Clear();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -89,6 +91,12 @@ namespace Museum.Editor
                         t.gameObject.tag = SlotTag;
                 }
             }
+
+            RemoveUnusedMaterials();
+            var fonts = SheetSetup.LoadFonts();
+            var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
+            interactor.Panel = SheetPanel.Create(fonts);
+            interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -142,27 +150,45 @@ namespace Museum.Editor
             quad.GetComponent<Renderer>().sharedMaterial = PictureMaterial(item, texture);
         }
 
+        static readonly HashSet<string> used = new HashSet<string>();
+
         static Material PictureMaterial(Item item, Texture2D texture)
         {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = item.Id };
+            var material = Generated($"{item.Id}.mat", "Universal Render Pipeline/Unlit");
             material.SetTexture("_BaseMap", texture);
-            AssetDatabase.CreateAsset(material, $"{GeneratedFolder}/{item.Id}.mat");
             return material;
         }
 
         static Material FrameMaterial()
         {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "frame" };
+            var material = Generated("frame.mat", "Universal Render Pipeline/Lit");
             material.SetColor("_BaseColor", new Color(0.08f, 0.08f, 0.08f));
             material.SetFloat("_Smoothness", 0.35f);
-            AssetDatabase.CreateAsset(material, $"{GeneratedFolder}/frame.mat");
             return material;
         }
 
-        static void ResetGeneratedFolder()
+        /// <summary>Updated in place, so a rebuild with the same content changes no file.</summary>
+        static Material Generated(string file, string shader)
         {
-            if (AssetDatabase.IsValidFolder(GeneratedFolder)) AssetDatabase.DeleteAsset(GeneratedFolder);
-            AssetDatabase.CreateFolder("Assets/Museum", "Generated");
+            var path = $"{GeneratedFolder}/{file}";
+            used.Add(path);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find(shader)) { name = Path.GetFileNameWithoutExtension(file) };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void RemoveUnusedMaterials()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { GeneratedFolder }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!used.Contains(path)) AssetDatabase.DeleteAsset(path);
+            }
         }
 
         static void AddToBuild(string path)

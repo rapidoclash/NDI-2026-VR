@@ -6,7 +6,10 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Museum.World",
-        "Museum.Editor"
+        "Museum.Editor",
+        "Museum.Sheets",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

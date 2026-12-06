@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Sheets;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -49,6 +50,7 @@ namespace Museum.Editor
                         count++;
                     }
                 }
+                count += CaptureSheets(camera, target, content, Path.Combine(folder, "sheets"));
             }
             finally
             {
@@ -56,6 +58,27 @@ namespace Museum.Editor
                 target.Release();
             }
             Debug.Log($"[museum] {count} views captured in {folder}");
+        }
+
+        /// <summary>One view per exhibit with its sheet open, from 1.5 m in front of it.</summary>
+        static int CaptureSheets(Camera camera, RenderTexture target, MuseumContent content, string folder)
+        {
+            Directory.CreateDirectory(folder);
+            var panel = Object.FindFirstObjectByType<ExhibitInteractor>(FindObjectsInactive.Include).Panel;
+            var count = 0;
+            foreach (var anchor in Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.None))
+            {
+                var item = content.GetItem(anchor.ItemId);
+                var eye = anchor.transform.position + anchor.Facing * 1.5f;
+                eye.y = Eye;
+                panel.PlaceBeside(anchor, eye);
+                panel.Show(SheetModel.From(item, content.GetRoom(item.RoomId)));
+                var middle = (anchor.transform.position + Vector3.up * 0.3f + panel.transform.position) / 2;
+                Shoot(camera, target, eye, middle - eye, Path.Combine(folder, $"{item.Id}.png"));
+                count++;
+            }
+            panel.Hide();
+            return count;
         }
 
         static void Shoot(Camera camera, RenderTexture target, Vector3 eye, Vector3 direction, string file)
