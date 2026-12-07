@@ -49,8 +49,9 @@ few settings change.
 
 ## Anti-goals (failure even if it works)
 
-- **A fictional exhibit (source `fiction`, 2027-2046) answered by the expert or stored as knowledge.** Learning is for
-  real things only.
+- **Something imagined by the museum (source `fiction`, 2027-2046) researched by the expert or stored as knowledge.**
+  Learning is for real things only; the real, present-day side of a fiction exhibit's subject is allowed (see "Fiction
+  exhibits: the real side only").
 - **An unchecked expert answer served later as a sure fact.** Only `validated` entries are served as knowledge.
 - The knowledge base writing into the museum data (`src/data/`). It is a separate store. Museum content stays read-only
   for every AI.
@@ -163,9 +164,22 @@ Unity (headset) / test client ⇄ WebSocket: audio up, guide audio + events down
 - The tool `check_with_expert(question, exhibitId?)`: the guide calls it for a factual question about a **real** subject
   that neither the exhibit sheet nor the validated knowledge answers. The prompt tells it to pass the exhibit the
   question is about.
-- **Fiction guard:** the server refuses the tool when the given exhibit (or, failing that, the exhibit in front of the
-  visitor) is `fiction`. `propose()` refuses any entry tagged with a fiction exhibit, and a source check whose only source
-  is a fiction sheet fails.
+- **Fiction exhibits: the real side only.** A fiction exhibit often stands on a real subject that is not finished yet
+  (e.g. `reacteur-fusion-france`, 2039: the reactor is imagined, but fusion research, ITER and the tokamak are real
+  today). Questions about **the real world as of today** are allowed in front of it; the imagined achievement itself is
+  never researched nor stored.
+  - The expert receives the fiction sheet **labelled as imagined by the museum** and the instruction: answer only about
+    the real state of the subject today (with the date), never confirm or extend what the sheet imagines. A question
+    that only makes sense inside the fiction (« qui a coupé le gâteau en 2039 ? ») gets no expert call: the guide
+    answers as the prompt already says (« le musée imagine que… »).
+  - A fiction sheet is never a valid source; sources must be real (a URL, or a `reel` exhibit).
+  - The verifier gets the fiction sheet too and checks a second point: the answer presents nothing of the sheet as real.
+  - Entries about the real side of a fiction exhibit are tagged with that exhibit and `scope: "present"`, carry an
+    `asOf` date, and a **review date** (6 months, builder may tune): a subject still moving (research, records,
+    construction) is sent back to the admin queue to be re-checked, and is not served once that date has passed.
+  - When the guide uses such an entry, it says it is today's reality (« aujourd'hui, en vrai… ») and keeps the
+    imagined part clearly separate (« …et le musée imagine qu'en 2039… »).
+  - `propose()` refuses an entry tagged with a fiction exhibit that does not have `scope: "present"`.
 
 ### Expert flow
 
@@ -202,7 +216,7 @@ Unity (headset) / test client ⇄ WebSocket: audio up, guide audio + events down
 - Entry kinds: `answer` (a learned Q/A, with a status) and `document` (reference text indexed from a data source).
 - **Museum adapter** (outside the module, e.g. `server/knowledge-museum.ts`): indexes the sheets of `source: "reel"`
   exhibits from the data layer as `document`s tagged with exhibit and room ids. It runs on start and by a script when the
-  museum grows (`npm run knowledge:index`). Fiction exhibits are never indexed as knowledge.
+  museum grows (`npm run knowledge:index`). Fiction sheets are never indexed as knowledge.
 - **Embeddings** go through the same OpenAI-compatible connector as the models (`/embeddings`), with a multilingual
   model; provider and model are set by environment variables. Changing the embedding model requires a re-index (the
   model name is stored with the base).
@@ -254,7 +268,7 @@ Unity (headset) / test client ⇄ WebSocket: audio up, guide audio + events down
 - Escalation is decided by the guide through the `check_with_expert` tool, rather than by the search score alone as in
   the original sketch. A score alone would also escalate requests like « emmène-moi en salle Espace », which need a tool,
   not an expert.
-- The fiction guard, the expert wait (fillers, 45 s budget, answer in the same turn) and the spike's pass criteria are
+- The fiction rule (real side of a fiction exhibit allowed, dated, with a 6-month review), the expert wait (fillers, 45 s budget, answer in the same turn) and the spike's pass criteria are
   as written above.
 - Expert answers that fail the source check are not stored.
 - Privacy: only a rewritten general question is stored; rejected entries are deleted after 3 months; the fork's privacy
