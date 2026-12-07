@@ -297,8 +297,8 @@ git commit -m "feat(knowledge): reusable vector knowledge base with review and r
 - The parser accepts a JSON object wrapped in a code fence.
 
 - [ ] **Step 1: Write the failing tests.**
-  - **`knowledge-museum.test.ts`** (with `testMuseum()` from `server/test-fixture.ts`; add a fiction item to the fixture
-    if it has none):
+  - **`knowledge-museum.test.ts`** (with `testMuseum()` from `server/test-fixture.ts`, which already has fiction
+    items after 2026):
     - `museumDocuments indexes reel exhibits only, tagged with exhibit and room`
     - `museumGuard refuses a fiction-tagged entry without present scope`
     - `museumGuard accepts a present-scope entry on a fiction exhibit with a url source`
