@@ -38,16 +38,16 @@ function serve(config: Partial<VoiceConfig> = {}) {
   const busy = new BusyVisits();
   attachVoice(server, {
     ctx,
-    config: { enabled: true, tier: 'boost', maxSessionMs: 60_000, idleMs: 60_000, ...config },
-    makeSession: (code, send) => new VoiceSession({ tier: 'boost', stt, tts, busy, visitCode: code, runTurn: async () => {} }, send),
+    config: { enabled: true, tier: 'boost', maxSessionMs: 60_000, idleMs: 60_000, trustProxy: 0, ...config },
+    makeSession: (visit, send) => new VoiceSession({ tier: 'boost', stt, tts, busy, visitCode: visit.code, runTurn: async () => {} }, send),
   });
   server.listen(0);
   return `ws://localhost:${(server.address() as AddressInfo).port}`;
 }
 
 /** Opens a socket and resolves with its first message (parsed) or its close code. */
-function connect(url: string) {
-  const socket = new WebSocket(url);
+function connect(url: string, headers: Record<string, string> = {}) {
+  const socket = new WebSocket(url, { headers });
   const first = new Promise<{ message?: unknown; code?: number }>((resolve) => {
     socket.once('message', (data) => resolve({ message: JSON.parse(String(data)) }));
     socket.once('close', (code) => resolve({ code }));
@@ -117,4 +117,36 @@ test('another path is refused', async () => {
     socket.once('open', () => resolve('open'));
   });
   assert.equal(outcome, 'error');
+});
+
+test('an oversized frame closes that socket only; the server keeps serving', async () => {
+  const c = connect(`${base}/api/visits/${newVisit()}/voice`);
+  await c.first;
+  c.socket.send(Buffer.alloc(100_000));
+  assert.equal(await c.closed, 1009);
+  const d = connect(`${base}/api/visits/${newVisit()}/voice`);
+  assert.equal(((await d.first).message as { type: string }).type, 'ready');
+  d.socket.close();
+});
+
+test('a malformed percent-encoding in the path is refused; the server keeps serving', async () => {
+  const bad = new WebSocket(`${base}/api/visits/%E0%A4%A/voice`);
+  const outcome = await new Promise<string>((resolve) => {
+    bad.once('error', () => resolve('error'));
+    bad.once('close', (code) => resolve(String(code)));
+  });
+  assert.ok(outcome === 'error' || outcome === '4404');
+  const d = connect(`${base}/api/visits/${newVisit()}/voice`);
+  assert.equal(((await d.first).message as { type: string }).type, 'ready');
+  d.socket.close();
+});
+
+test('behind a trusted proxy, the per-IP limit counts the forwarded client address', async () => {
+  const url = serve({ trustProxy: 1 });
+  const open = [1, 2, 3].map((i) => connect(`${url}/api/visits/${newVisit()}/voice`, { 'X-Forwarded-For': `203.0.113.${i}` }));
+  for (const c of open) assert.equal(((await c.first).message as { type: string }).type, 'ready');
+  const same = [1, 2].map(() => connect(`${url}/api/visits/${newVisit()}/voice`, { 'X-Forwarded-For': '198.51.100.7' }));
+  for (const c of same) await c.first;
+  assert.equal(await connect(`${url}/api/visits/${newVisit()}/voice`, { 'X-Forwarded-For': '198.51.100.7' }).closed, 4429);
+  for (const c of [...open, ...same]) c.socket.close();
 });

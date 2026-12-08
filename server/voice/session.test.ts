@@ -5,7 +5,7 @@ import { test } from 'vitest';
 import { BusyVisits, type Emit, type HistoryMessage } from '../guide.ts';
 import type { SpeechToText, SttEvent, TextToSpeech } from './engines.ts';
 import { queue } from './queue.ts';
-import { VoiceSession, type ServerMessage } from './session.ts';
+import { VoiceSession, type ServerMessage, type VoiceSessionDeps } from './session.ts';
 
 function fakeStt(streaming: boolean) {
   let events = queue<SttEvent>();
@@ -26,7 +26,7 @@ function fakeStt(streaming: boolean) {
       };
     },
   };
-  return { stt, pushed, hear: (t: string) => (final = t), emit: (e: SttEvent) => events.push(e) };
+  return { stt, pushed, hear: (t: string) => (final = t), emit: (e: SttEvent) => events.push(e), end: () => events.end() };
 }
 
 function fakeTts(delayMs = 0) {
@@ -46,14 +46,14 @@ function fakeTts(delayMs = 0) {
 
 type Turn = (history: HistoryMessage[], emit: Emit, signal: AbortSignal) => Promise<void>;
 
-function session(tier: 'light' | 'boost', runTurn: Turn, ttsDelay = 0) {
+function session(tier: 'light' | 'boost', runTurn: Turn, ttsDelay = 0, extra: Partial<VoiceSessionDeps> = {}) {
   const stt = fakeStt(tier === 'boost');
   const tts = fakeTts(ttsDelay);
   const sent: (ServerMessage | Int16Array)[] = [];
   const histories: HistoryMessage[][] = [];
   const busy = new BusyVisits();
   const s = new VoiceSession(
-    { tier, stt: stt.stt, tts: tts.tts, busy, visitCode: 'MUSE-TEST', runTurn: (h, e, sig) => (histories.push(structuredClone(h)), runTurn(h, e, sig)) },
+    { tier, stt: stt.stt, tts: tts.tts, busy, visitCode: 'MUSE-TEST', runTurn: (h, e, sig) => (histories.push(structuredClone(h)), runTurn(h, e, sig)), ...extra },
     (m) => sent.push(m),
   );
   const messages = () => sent.filter((m): m is ServerMessage => !(m instanceof Int16Array));
@@ -139,7 +139,7 @@ test('boost: barge-in keeps the spoken part with « … » in the history, and t
   x.stt.emit({ type: 'final', text: 'Parle-moi de la fusion' });
   await until(() => x.tts.spoken.length >= 1 && x.sent.some((m) => m instanceof Int16Array), 'speaking');
   x.stt.emit({ type: 'speech_start' });
-  await until(() => x.messages().some((m) => m.type === 'speaking' && !m.speaking), 'speaking false');
+  await until(() => x.messages().some((m) => m.type === 'interrupted'), 'interrupted');
   const after = x.sent.length;
   await new Promise((r) => setTimeout(r, 100));
   assert.ok(!x.sent.slice(after).some((m) => m instanceof Int16Array), 'audio after barge-in');
@@ -162,4 +162,49 @@ test('a failing turn sends a French error and releases the visit', async () => {
   await until(() => x.messages().some((m) => m.type === 'error'), 'error');
   assert.match((x.messages().find((m) => m.type === 'error') as { message: string }).message, /Oups/);
   await until(() => x.busy.tryAcquire('MUSE-TEST'), 'released');
+});
+
+test('the end of a normal answer is not an interruption (the client keeps playing its buffered audio)', async () => {
+  const x = session('light', async (_h, emit) => emit('text', { text: 'Une réponse complète et tranquille.' }));
+  x.stt.hear('Question ?');
+  x.s.onMessage({ type: 'start' });
+  x.s.onMessage({ type: 'stop' });
+  await until(() => x.messages().some((m) => m.type === 'done'), 'done');
+  assert.ok(!x.messages().some((m) => m.type === 'interrupted'));
+});
+
+test('a turn over its time limit is abandoned with the French error and frees the visit', async () => {
+  const x = session(
+    'light',
+    (_h, _e, signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+    0,
+    { turnTimeoutMs: 50 },
+  );
+  x.stt.hear('Question ?');
+  x.s.onMessage({ type: 'start' });
+  x.s.onMessage({ type: 'stop' });
+  await until(() => x.messages().some((m) => m.type === 'error'), 'error');
+  assert.match((x.messages().find((m) => m.type === 'error') as { message: string }).message, /Oups/);
+  await until(() => x.busy.tryAcquire('MUSE-TEST'), 'released');
+});
+
+test('over the rate limit: no model call, a French message', async () => {
+  let calls = 0;
+  const x = session('light', async () => void calls++, 0, { allowTurn: () => false });
+  x.stt.hear('Question ?');
+  x.s.onMessage({ type: 'start' });
+  x.s.onMessage({ type: 'stop' });
+  await until(() => x.messages().some((m) => m.type === 'error'), 'error');
+  assert.equal(calls, 0);
+  assert.match((x.messages().find((m) => m.type === 'error') as { message: string }).message, /beaucoup de questions/);
+});
+
+test('boost: the speech-to-text stream dropping tells the visitor and hangs up', async () => {
+  let hungUp = false;
+  const x = session('boost', async () => {}, 0, { hangUp: () => (hungUp = true) });
+  x.stt.emit({ type: 'speech_start' });
+  // The engine connection drops: its event stream ends while the session is open.
+  x.stt.end();
+  await until(() => hungUp, 'hang up');
+  assert.ok(x.messages().some((m) => m.type === 'error'));
 });

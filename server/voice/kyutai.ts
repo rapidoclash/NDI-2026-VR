@@ -24,6 +24,17 @@ type Message = { type?: string; text?: string; prs?: number[]; pcm?: number[] };
 
 const wsBase = (url: string) => url.replace(/^http/, 'ws').replace(/\/+$/, '');
 
+/** Decodes a message from moshi-server; null (logged) when it is not the msgpack expected (protocol unverified). */
+function decodeMessage(data: unknown, engine: string): Message | null {
+  try {
+    const message = decode(data as Buffer);
+    return message && typeof message === 'object' ? (message as Message) : null;
+  } catch (error) {
+    console.error(`kyutai ${engine}: unexpected message:`, (error as Error).message);
+    return null;
+  }
+}
+
 export function kyutaiStt(options: { url: string; apiKey?: string }): SpeechToText {
   return {
     streaming: true,
@@ -35,10 +46,15 @@ export function kyutaiStt(options: { url: string; apiKey?: string }): SpeechToTe
       let words: string[] = [];
       let speaking = false;
 
-      const send = (frame: Uint8Array) => (socket.readyState === WebSocket.OPEN ? socket.send(frame) : outbox.push(frame));
+      // Frames wait while connecting; once the socket is closing or closed, they are dropped.
+      const send = (frame: Uint8Array) => {
+        if (socket.readyState === WebSocket.OPEN) socket.send(frame);
+        else if (socket.readyState === WebSocket.CONNECTING && outbox.length < 100) outbox.push(frame);
+      };
       socket.on('open', () => outbox.splice(0).forEach((frame) => socket.send(frame)));
       socket.on('message', (data) => {
-        const message = decode(data as Buffer) as Message;
+        const message = decodeMessage(data, 'stt');
+        if (!message) return;
         if (message.type === 'Word' && message.text) {
           if (!speaking) events.push({ type: 'speech_start' });
           speaking = true;
@@ -90,8 +106,8 @@ export function kyutaiTts(options: { url: string; voice: string; apiKey?: string
         socket.send(encode({ type: 'Eos' }));
       });
       socket.on('message', (data) => {
-        const message = decode(data as Buffer) as Message;
-        if (message.type === 'Audio' && message.pcm) audio.push(float32ToPcm16(message.pcm));
+        const message = decodeMessage(data, 'tts');
+        if (message?.type === 'Audio' && message.pcm) audio.push(float32ToPcm16(message.pcm));
       });
       socket.on('error', (error) => {
         if (!signal.aborted) console.error('kyutai tts:', error.message);

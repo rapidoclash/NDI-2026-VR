@@ -274,7 +274,7 @@ describe('voice chain', () => {
     await until(() => s.expert.requests.length === 1 && s.tts.spoken.includes('Je vérifie !'), 'expert running and « Je vérifie ! » spoken');
 
     s.stt.emit({ type: 'speech_start' });
-    await until(() => s.messages().some((m) => m.type === 'speaking' && m.speaking === false), 'speaking false');
+    await until(() => s.messages().some((m) => m.type === 'interrupted'), 'interrupted');
     const sentAtBargeIn = s.sent.length;
     await new Promise((r) => setTimeout(r, 100));
 

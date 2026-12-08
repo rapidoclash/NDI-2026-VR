@@ -120,3 +120,17 @@ test('tts closes the socket when the signal aborts', async () => {
   }
   await until(() => closed);
 });
+
+test('stt survives a message that is not msgpack (unverified protocol)', async () => {
+  const url = fakeServer((socket) => {
+    socket.send('not msgpack', { binary: false });
+    send(socket, { type: 'Word', text: 'bonjour' });
+  });
+  const stream = kyutaiStt({ url }).open(new AbortController().signal);
+  const seen: SttEvent[] = [];
+  void (async () => {
+    for await (const e of stream.events) seen.push(e);
+  })();
+  await until(() => seen.some((e) => e.type === 'partial'));
+  stream.close();
+});

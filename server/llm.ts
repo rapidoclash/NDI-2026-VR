@@ -73,8 +73,8 @@ export function openAiChatModel(endpoint: ModelEndpoint, fetchImpl: typeof fetch
       body: JSON.stringify({
         model: endpoint.model,
         messages: request.messages,
-        tools: request.tools,
-        tool_choice: request.toolChoice,
+        // Without tools, neither key: some providers refuse an empty array or tool_choice alone.
+        ...(request.tools.length > 0 ? { tools: request.tools, tool_choice: request.toolChoice } : {}),
         max_tokens: request.maxTokens,
         temperature: 0.6,
         stream: true,

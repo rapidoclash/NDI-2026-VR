@@ -17,6 +17,8 @@ export type ServerMessage =
   | { type: 'action'; tool: string }
   | { type: 'thinking'; phrase: string }
   | { type: 'speaking'; speaking: boolean }
+  /** The visitor cut the guide off: drop the audio already received and not played yet. */
+  | { type: 'interrupted' }
   | { type: 'done' }
   | { type: 'error'; message: string };
 
@@ -28,10 +30,19 @@ export type VoiceSessionDeps = {
   runTurn(history: HistoryMessage[], emit: Emit, signal: AbortSignal): Promise<void>;
   busy: BusyVisits;
   visitCode: string;
+  /** Counts one turn against the chat's rate limits (per IP and per visit); false when over them. */
+  allowTurn?: () => boolean;
+  /** Longest turn, speech included (default: the chat's 90 s). */
+  turnTimeoutMs?: number;
+  /** Closes the connection (the speech-to-text engine was lost). */
+  hangUp?: () => void;
 };
 
 const BUSY_MESSAGE = 'Le guide est déjà en train de te répondre.';
 const FAILURE_MESSAGE = "Oups, je n'arrive pas à répondre pour le moment. Réessaie dans un instant.";
+const RATE_MESSAGE = 'Tu poses beaucoup de questions ! Attends une minute avant la suivante.';
+const LOST_MESSAGE = "Oups, je ne t'entends plus. Reconnecte-toi pour reprendre la visite.";
+const TURN_TIMEOUT_MS = 90_000;
 
 type Turn = {
   controller: AbortController;
@@ -105,9 +116,19 @@ export class VoiceSession {
           void this.runTurn(event.text);
         }
       }
+      // In Boost the stream lasts the whole session: if it ends, the engine is gone and the guide is deaf.
+      if (this.deps.tier === 'boost' && !this.closed) this.lost();
     })().catch((error: unknown) => {
-      if (!this.closed) console.error('voice stt:', error);
+      if (this.closed) return;
+      console.error('voice stt:', error);
+      if (this.deps.tier === 'boost') this.lost();
     });
+  }
+
+  private lost(): void {
+    this.send({ type: 'error', message: LOST_MESSAGE });
+    this.close();
+    this.deps.hangUp?.();
   }
 
   /** The visitor speaks while the guide is answering: stop everything, keep what was said. */
@@ -117,7 +138,7 @@ export class VoiceSession {
     this.turn = null;
     turn.controller.abort(new Error('barge-in'));
     turn.queue.length = 0;
-    this.send({ type: 'speaking', speaking: false });
+    this.send({ type: 'interrupted' });
     this.remember({ role: 'assistant', content: [...turn.spoken, '…'].join(' ') });
   }
 
@@ -127,6 +148,10 @@ export class VoiceSession {
 
   private async runTurn(text: string): Promise<void> {
     const { busy, visitCode } = this.deps;
+    if (this.deps.allowTurn && !this.deps.allowTurn()) {
+      this.send({ type: 'error', message: RATE_MESSAGE });
+      return;
+    }
     if (!busy.tryAcquire(visitCode)) {
       this.send({ type: 'error', message: BUSY_MESSAGE });
       return;
@@ -137,6 +162,11 @@ export class VoiceSession {
     const { signal } = turn.controller;
     const splitter = new SentenceSplitter();
     let answer = '';
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      turn.controller.abort(new Error('turn timeout'));
+    }, this.deps.turnTimeoutMs ?? TURN_TIMEOUT_MS);
 
     const emit: Emit = (event, data) => {
       if (signal.aborted) return;
@@ -155,14 +185,18 @@ export class VoiceSession {
       await this.deps.runTurn(this.history, emit, signal);
       this.say(turn, splitter.flush());
       await turn.drained;
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        if (timedOut) this.send({ type: 'error', message: FAILURE_MESSAGE });
+        return;
+      }
       this.remember({ role: 'assistant', content: answer.slice(0, GUIDE_LIMITS.assistantChars) });
       this.send({ type: 'done' });
     } catch (error) {
-      if (signal.aborted) return;
-      console.error('voice turn:', error);
+      if (signal.aborted && !timedOut) return;
+      console.error('voice turn:', timedOut ? 'over the time limit' : error);
       this.send({ type: 'error', message: FAILURE_MESSAGE });
     } finally {
+      clearTimeout(timer);
       if (this.turn === turn) this.turn = null;
       busy.release(visitCode);
     }

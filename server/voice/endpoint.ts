@@ -11,7 +11,7 @@ import type { Config } from '../config.ts';
 import type { Context } from '../tour.ts';
 import type { ClientMessage, ServerMessage, VoiceSession } from './session.ts';
 
-export type VoiceConfig = Pick<Config['voice'], 'enabled' | 'tier' | 'maxSessionMs' | 'idleMs'>;
+export type VoiceConfig = Pick<Config['voice'], 'enabled' | 'tier' | 'maxSessionMs' | 'idleMs'> & Pick<Config, 'trustProxy'>;
 
 const PATH = /^\/api\/visits\/([^/?]+)\/voice(?:\?.*)?$/;
 const MAX_SESSIONS_PER_IP = 2;
@@ -26,7 +26,15 @@ const Message = z.discriminatedUnion('type', [
 
 export function attachVoice(
   server: Server,
-  deps: { ctx: Context; config: VoiceConfig; makeSession(visitCode: string, send: (message: ServerMessage | Int16Array) => void): VoiceSession },
+  deps: {
+    ctx: Context;
+    config: VoiceConfig;
+    makeSession(
+      visit: { code: string; ip: string },
+      send: (message: ServerMessage | Int16Array) => void,
+      hangUp: () => void,
+    ): VoiceSession;
+  },
 ): void {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
   const openVisits = new Set<string>();
@@ -38,7 +46,14 @@ export function attachVoice(
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => accept(ws, decodeURIComponent(match[1]!), req.socket.remoteAddress ?? ''));
+    let code: string;
+    try {
+      code = decodeURIComponent(match[1]!);
+    } catch {
+      socket.destroy(); // malformed percent-encoding
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => accept(ws, code, clientIp(req, deps.config.trustProxy)));
   });
 
   function accept(ws: WebSocket, rawCode: string, ip: string): void {
@@ -55,7 +70,9 @@ export function attachVoice(
       if (message instanceof Int16Array) ws.send(Buffer.from(message.buffer, message.byteOffset, message.byteLength));
       else ws.send(JSON.stringify(message));
     };
-    const session = deps.makeSession(visit.code, send);
+    // Protocol errors (oversized frame, invalid UTF-8…): ws closes the socket; without a listener they would crash the process.
+    ws.on('error', (error) => console.error('voice socket:', error.message));
+    const session = deps.makeSession({ code: visit.code, ip }, send, () => ws.close(1011, 'speech engine lost'));
 
     let idle: NodeJS.Timeout;
     const resetIdle = () => {
@@ -94,4 +111,18 @@ export function attachVoice(
       else perIp.delete(ip);
     });
   }
+}
+
+/**
+ * The client's address, as Express computes it with a numeric `trust proxy`: trust that many hops from the socket,
+ * walking X-Forwarded-For from the right.
+ */
+export function clientIp(req: IncomingMessage, trustProxy: number): string {
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')
+    .map((a) => a.trim())
+    .filter(Boolean)
+    .reverse();
+  const chain = [req.socket.remoteAddress ?? '', ...forwarded];
+  return chain[Math.min(trustProxy, chain.length - 1)]!;
 }

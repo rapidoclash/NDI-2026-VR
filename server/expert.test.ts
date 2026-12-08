@@ -127,3 +127,49 @@ describe('verifyAnswer', () => {
     assert.ok(promptText(verifier.requests[0]!).includes('Batterie de quartier au sodium'));
   });
 });
+
+describe('sources', () => {
+  const reply = (sources: unknown[]) =>
+    JSON.stringify({ answer: 'Miyasaka, en 2009.', generalQuestion: 'Qui a inventé la pérovskite ?', sources, fictionOnly: false });
+  const verdict = JSON.stringify({ supported: true, quote: 'Miyasaka publie en 2009.', presentsFictionAsReal: false });
+
+  test('only the sources actually read are stored with the answer', async () => {
+    const { deps, kb } = await setup({
+      expertReply: reply([{ url: 'https://ok.test/a' }, { url: 'https://dead.test/b' }]),
+      verifierReply: verdict,
+      pages: { 'https://ok.test/a': 'Miyasaka publie en 2009.' },
+    });
+    const outcome = await checkWithExpert(deps, { question: 'Qui ?', exhibitId: 'perovskite' }, AbortSignal.timeout(5_000));
+    assert.equal(outcome.status, 'answered');
+    assert.deepEqual(kb.list('pending')[0]!.sources, [{ kind: 'url', url: 'https://ok.test/a' }]);
+  });
+
+  test('a non-http source is refused', async () => {
+    const { deps, kb, fetched } = await setup({ expertReply: reply([{ url: 'javascript:alert(1)' }]), verifierReply: null, pages: {} });
+    const outcome = await checkWithExpert(deps, { question: 'Qui ?', exhibitId: 'perovskite' }, AbortSignal.timeout(5_000));
+    assert.equal(outcome.status, 'unverified');
+    assert.equal(fetched.length, 0);
+    assert.equal(kb.list('pending').length, 0);
+  });
+
+  test('at most 3 sources are fetched', async () => {
+    const urls = [1, 2, 3, 4, 5, 6].map((i) => ({ url: `https://s${i}.test/` }));
+    const { deps, fetched } = await setup({ expertReply: reply(urls), verifierReply: verdict, pages: { 'https://s1.test/': 'Miyasaka publie en 2009.' } });
+    await checkWithExpert(deps, { question: 'Qui ?', exhibitId: 'perovskite' }, AbortSignal.timeout(5_000));
+    assert.equal(fetched.length, 3);
+  });
+
+  test('aborted while the answer is being embedded → nothing stored', async () => {
+    const { deps, kb } = await setup({ expertReply: reply([{ url: 'https://ok.test/a' }]), verifierReply: verdict, pages: { 'https://ok.test/a': 'Miyasaka publie en 2009.' } });
+    const controller = new AbortController();
+    (kb as unknown as { options: { embedder: unknown } }).options.embedder = {
+      model: 'fake-1',
+      embed: async (texts: string[]) => {
+        controller.abort(new Error('barge-in'));
+        return texts.map(() => new Array(64).fill(0.1));
+      },
+    };
+    await checkWithExpert(deps, { question: 'Qui ?', exhibitId: 'perovskite' }, controller.signal).catch(() => undefined);
+    assert.equal(kb.list('pending').length, 0);
+  });
+});

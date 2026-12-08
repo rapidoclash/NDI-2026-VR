@@ -83,7 +83,8 @@ test('completeText joins the text events and sends no tools', async () => {
   const model = openAiChatModel({ baseUrl: 'https://e.test', model: 'm' }, net.impl);
   assert.equal(await completeText(model, [{ role: 'user', content: 'x' }], 100, AbortSignal.timeout(1000)), 'Bonjour');
   const body = JSON.parse(String(net.calls[0]!.init.body));
-  assert.deepEqual(body.tools, []);
-  assert.equal(body.tool_choice, 'none');
+  // Some providers (OpenAI among them) refuse an empty tools array, or tool_choice without tools.
+  assert.ok(!('tools' in body), 'tools sent');
+  assert.ok(!('tool_choice' in body), 'tool_choice sent');
   assert.equal(body.max_tokens, 100);
 });

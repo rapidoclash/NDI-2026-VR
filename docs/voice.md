@@ -107,7 +107,9 @@ can come from visitors.
   `/admin`. Only validated answers are served.
 - **Admin page**: `/admin`, with `ADMIN_TOKEN` and a reviewer name: validate, edit then validate (the sources are
   checked again), reject with a reason, withdraw a validated answer.
-- **Re-index** after the museum data changes: `npm run knowledge:index` (also done at each server start).
+- **Re-index** after the museum data changes: `npm run knowledge:index` (also done in the background at each server
+  start; if the embeddings provider is down, the server starts anyway and logs it).
+- **Sources**: at most 3 per answer, `http`/`https` only; an entry keeps only the sources the server could read.
 - **Reuse**: `server/knowledge/` imports nothing from the museum. It takes an `Embedder`, a JSON file and an optional
   `Guard` (rules to refuse an entry); the museum's rules live in `server/knowledge-museum.ts`.
 
@@ -128,12 +130,16 @@ can come from visitors.
 | `{"type":"guide_text","text":…}` | A piece of the guide's answer as text |
 | `{"type":"action","tool":…}` | The guide uses a tool (moves the visitor…) |
 | `{"type":"thinking","phrase":…}` | « Je vérifie ! » and fillers, also spoken |
-| `{"type":"speaking","speaking":bool}` | The guide starts / stops speaking; `false` after a barge-in: drop queued audio |
+| `{"type":"speaking","speaking":bool}` | The guide starts / stops sending speech; keep playing the audio already received |
+| `{"type":"interrupted"}` | Boost: the visitor cut the guide off; drop the audio received and not played yet |
 | `{"type":"done"}` | Answer complete |
 | `{"type":"error","message":…}` | French message for the visitor |
 
 - **Close codes**: 4400 invalid message, 4403 voice disabled, 4404 unknown visit, 4408 idle or too long, 4409 a voice
-  session is already open for the visit, 4429 more than 2 voice sessions from one IP.
+  session is already open for the visit, 4429 more than 2 voice sessions from one IP (the forwarded address behind a
+  trusted proxy), 1009 frame too large, 1011 speech engine lost (an `error` message comes first).
+- **Limits**: the chat's turn limits apply (`RATE_LIMIT_GUIDE` per IP, `RATE_LIMIT_GUIDE_VISIT` per visit, per minute)
+  and its 90 s answer timeout; a push-to-talk utterance keeps at most 30 s of audio.
 - Capture with echo cancellation on, or the guide's own voice triggers a barge-in in Boost.
 
 ## Measurements

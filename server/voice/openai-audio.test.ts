@@ -84,3 +84,16 @@ test('tts aborts the fetch when the signal aborts', async () => {
   await collect(it).catch(() => []);
   assert.equal(seen?.aborted, true);
 });
+
+test('stt caps an utterance at 30 s of audio (a client holding the button cannot fill the memory)', async () => {
+  let size = 0;
+  const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
+    size = ((init!.body as FormData).get('file') as File).size;
+    return Response.json({ text: 'ok' });
+  }) as typeof fetch;
+  const stream = openAiStt({ url: 'http://s', model: 'm', fetch: fetchImpl }).open(new AbortController().signal);
+  for (let i = 0; i < 40; i++) stream.push(new Int16Array(24_000)); // 40 s
+  stream.end();
+  await collect(stream.events);
+  assert.equal(size, 44 + 30 * 24_000 * 2);
+});

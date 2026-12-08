@@ -50,6 +50,9 @@ The proxy in front of the container must:
 
 - forward `X-Forwarded-For` (rate limits and visit limits are per IP);
 - not buffer `/api/visits/:code/events` (Server-Sent Events). The server sends `X-Accel-Buffering: no` and a keepalive every 25 s; keep the proxy read timeout above that.
+- only if the voice guide is on (`VOICE_ENABLED`, demos): forward WebSocket upgrades on `/api/visits/:code/voice`
+  (`Upgrade` and `Connection` headers) with a read timeout above `VOICE_IDLE_SECONDS`. Its per-IP limit also uses
+  `X-Forwarded-For`, through `TRUST_PROXY`.
 
 ## Constraints
 

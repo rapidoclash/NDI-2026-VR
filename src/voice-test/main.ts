@@ -12,6 +12,7 @@ type ServerMessage =
   | { type: 'action'; tool: string }
   | { type: 'thinking'; phrase: string }
   | { type: 'speaking'; speaking: boolean }
+  | { type: 'interrupted' }
   | { type: 'done' }
   | { type: 'error'; message: string };
 
@@ -23,6 +24,8 @@ const CLOSE_REASONS: Record<number, string> = {
   4408: 'Session fermée (inactivité ou durée maximale).',
   4409: 'Une session vocale est déjà ouverte pour cette visite.',
   4429: 'Trop de sessions vocales depuis cette adresse.',
+  1009: 'Message audio trop gros.',
+  1011: 'Le moteur vocal ne répond plus.',
 };
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
@@ -105,7 +108,9 @@ function handle(message: ServerMessage): void {
       break;
     }
     case 'speaking':
-      if (!message.speaking) player?.stop();
+      break; // the audio already received keeps playing
+    case 'interrupted':
+      player?.stop();
       break;
     case 'done':
       guideLine = null;

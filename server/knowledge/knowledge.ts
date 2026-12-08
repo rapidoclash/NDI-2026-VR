@@ -77,7 +77,8 @@ export class KnowledgeBase {
       .slice(0, limit);
   }
 
-  async propose(input: ProposeInput): Promise<AnswerEntry> {
+  /** `signal`: the visitor left or cut the guide off; nothing is stored once it is aborted. */
+  async propose(input: ProposeInput, signal?: AbortSignal): Promise<AnswerEntry> {
     const reason = this.options.guard?.(input);
     if (reason) throw new KnowledgeRefused(reason);
     const entry: AnswerEntry = {
@@ -91,7 +92,8 @@ export class KnowledgeBase {
       reviewer: null,
       rejectReason: null,
     };
-    const [vector] = await this.options.embedder.embed([textOf(entry)]);
+    const [vector] = await this.options.embedder.embed([textOf(entry)], signal);
+    signal?.throwIfAborted();
     this.records.push({ entry, vector: vector! });
     this.save();
     return entry;

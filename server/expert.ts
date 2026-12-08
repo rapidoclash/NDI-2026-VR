@@ -14,6 +14,8 @@ const EXPERT_PROMPT = readFileSync(new URL('./expert-prompt.txt', import.meta.ur
 const VERIFIER_PROMPT = readFileSync(new URL('./verifier-prompt.txt', import.meta.url), 'utf8');
 const EXPERT_MAX_TOKENS = 800;
 const VERIFIER_MAX_TOKENS = 400;
+/** Sources read per answer: each one is a fetch and up to 20k characters for the verifier. */
+const MAX_SOURCES = 3;
 
 export type ExpertDeps = {
   museum: Museum;
@@ -34,7 +36,7 @@ export type ExpertOutcome =
 const ExpertReply = z.object({
   answer: z.string(),
   generalQuestion: z.string().optional(),
-  sources: z.array(z.union([z.object({ url: z.string() }), z.object({ exhibit: z.string() })])).default([]),
+  sources: z.array(z.union([z.object({ url: z.url({ protocol: /^https?$/ }) }), z.object({ exhibit: z.string() })])).default([]),
   fictionOnly: z.boolean().default(false),
 });
 const VerifierReply = z.object({ supported: z.boolean(), quote: z.string().default(''), presentsFictionAsReal: z.boolean().default(false) });
@@ -85,7 +87,7 @@ export async function checkWithExpert(deps: ExpertDeps, input: { question: strin
   const answer = reply.answer.trim();
   const generalQuestion = reply.generalQuestion?.trim();
   if (!answer || !generalQuestion || reply.sources.length === 0) return { status: 'unverified' };
-  const sources: Source[] = reply.sources.map((s) => ('url' in s ? { kind: 'url', url: s.url } : { kind: 'document', id: `exhibit:${s.exhibit}` }));
+  const sources: Source[] = reply.sources.slice(0, MAX_SOURCES).map((s) => ('url' in s ? { kind: 'url', url: s.url } : { kind: 'document', id: `exhibit:${s.exhibit}` }));
 
   const check = await verifyAnswer(deps, { answer, sources, exhibitId: item?.id ?? null }, signal);
   if (!check.supported) return { status: 'unverified' };
@@ -97,13 +99,13 @@ export async function checkWithExpert(deps: ExpertDeps, input: { question: strin
     const entry = await deps.kb.propose({
       question: generalQuestion,
       answer,
-      sources,
+      sources: check.sources, // only the ones actually read
       quote: check.quote,
       tags: item ? { exhibit: item.id, ...(room ? { room } : {}) } : {},
       scope,
       asOf: date,
       models: deps.models,
-    });
+    }, signal);
     return { status: 'answered', answer, scope, entryId: entry.id };
   } catch (error) {
     if (error instanceof KnowledgeRefused) return { status: 'unverified' };
@@ -116,18 +118,21 @@ export async function verifyAnswer(
   deps: ExpertDeps,
   input: { answer: string; sources: Source[]; exhibitId: string | null },
   signal: AbortSignal,
-): Promise<{ supported: boolean; quote: string }> {
-  const unsupported = { supported: false, quote: '' };
+): Promise<{ supported: boolean; quote: string; sources: Source[] }> {
+  const unsupported = { supported: false, quote: '', sources: [] };
   const texts: string[] = [];
+  const read: Source[] = [];
   for (const source of input.sources) {
     if (source.kind === 'document') {
       const item = documentItem(deps.museum, source.id);
       if (!item || item.source !== 'reel') return unsupported; // a fiction sheet is never a source
       texts.push(`[fiche ${item.id}] ${sheetText(deps.museum, item)}`);
+      read.push(source);
       continue;
     }
     try {
       texts.push(`[${source.url}] ${await deps.fetchSource(source.url, signal)}`);
+      read.push(source);
     } catch (error) {
       if (signal.aborted) throw signal.reason;
       void error; // unreachable or refused source: it supports nothing
@@ -148,5 +153,5 @@ export async function verifyAnswer(
   );
   const verdict = parseJson(raw, VerifierReply);
   if (!verdict || !verdict.supported || verdict.presentsFictionAsReal) return unsupported;
-  return { supported: true, quote: verdict.quote };
+  return { supported: true, quote: verdict.quote, sources: read };
 }

@@ -6,6 +6,8 @@ import type { SpeechToText, SttEvent, TextToSpeech } from './engines.ts';
 import { queue } from './queue.ts';
 
 const base = (url: string) => url.replace(/\/+$/, '');
+/** Longest utterance kept (30 s, 1.44 MB): the rest of a held button is dropped. */
+export const MAX_UTTERANCE_SAMPLES = 30 * SAMPLE_RATE;
 
 export function openAiStt(options: { url: string; model: string; fetch?: typeof fetch }): SpeechToText {
   const fetchImpl = options.fetch ?? fetch;
@@ -14,6 +16,7 @@ export function openAiStt(options: { url: string; model: string; fetch?: typeof 
     open(signal) {
       const events = queue<SttEvent>();
       const chunks: Int16Array[] = [];
+      let kept = 0;
       const controller = new AbortController();
       const abort = AbortSignal.any([signal, controller.signal]);
 
@@ -35,7 +38,13 @@ export function openAiStt(options: { url: string; model: string; fetch?: typeof 
       }
 
       return {
-        push: (pcm) => void chunks.push(pcm),
+        push: (pcm) => {
+          const room = MAX_UTTERANCE_SAMPLES - kept;
+          if (room <= 0) return;
+          const part = pcm.length > room ? pcm.subarray(0, room) : pcm;
+          chunks.push(part);
+          kept += part.length;
+        },
         end: () => {
           transcribe()
             .catch((error: unknown) => {
