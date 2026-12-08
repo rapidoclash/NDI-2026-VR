@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { adminRouter, type AdminOptions } from './admin.ts';
 import { apiRouter, tooManyRequests } from './api.ts';
 import type { Config } from './config.ts';
 import { ServiceError } from './errors.ts';
@@ -21,6 +22,8 @@ export type AppOptions = Pick<Config, 'trustProxy' | 'maxStreamsPerIp' | 'bodyLi
   guide?: GuideOptions;
   /** Audience counters. In memory when not given (tests). */
   stats?: StatsStore;
+  /** Admin API of the knowledge base. Not mounted when absent (no ADMIN_TOKEN or no knowledge base). */
+  admin?: AdminOptions;
 };
 
 const NO_GUIDE: GuideOptions = { model: null, tools: null, maxTokens: 0, rateLimits: { perIp: 1, perVisit: 1 } };
@@ -41,6 +44,7 @@ export function createApp(ctx: Context, options: AppOptions): express.Express {
     limit(options.rateLimits.api),
     json,
     guideRouter(ctx, options.guide ?? NO_GUIDE),
+    ...(options.admin ? [adminRouter(options.admin)] : []),
     apiRouter(ctx, {
       maxStreamsPerIp: options.maxStreamsPerIp,
       newVisitsPerMinute: options.rateLimits.newVisits,

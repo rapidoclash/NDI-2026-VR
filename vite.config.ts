@@ -6,7 +6,8 @@ const server = `http://localhost:${process.env.PORT ?? 3000}`;
 export default defineConfig({
   server: {
     proxy: {
-      '/api': server,
+      // ws: the voice guide's WebSocket (/api/visits/:code/voice).
+      '/api': { target: server, ws: true },
       '/mcp': server,
     },
   },
@@ -18,6 +19,10 @@ export default defineConfig({
         stats: 'stats.html',
         mentions: 'mentions-legales.html',
         confidentialite: 'confidentialite.html',
+        // Knowledge base admin (/admin, protected by ADMIN_TOKEN on the API side).
+        admin: 'admin.html',
+        // Test page of the voice guide (/voice-test), standing in for the headset.
+        voiceTest: 'voice-test.html',
       },
     },
   },
