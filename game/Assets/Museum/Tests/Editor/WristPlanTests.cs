@@ -128,6 +128,30 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void TheRigCharacterControllerKeepsTheTeleport()
+        {
+            // Auto sync transforms is off: a CharacterController.Move right after the teleport must not
+            // start from the old physics position and put the rig back.
+            var travel = All<NodeTravel>().Single();
+            var body = travel.Xr.GetComponent<CharacterController>();
+            Assert.IsNotNull(body, "the starter rig has a CharacterController");
+            travel.Xr.gameObject.SetActive(true);
+            try
+            {
+                travel.Init(content, new VisitedNodes(content));
+                travel.MoveNow("espace-fond");
+                body.Move(new Vector3(0, -0.01f, 0));
+                var anchor = All<NodeAnchor>().Single(n => n.NodeId == "espace-fond").transform.position;
+                var eye = travel.Xr.Camera.transform.position;
+                Assert.Less(Vector2.Distance(new Vector2(anchor.x, anchor.z), new Vector2(eye.x, eye.z)), 0.05f);
+            }
+            finally
+            {
+                travel.Xr.gameObject.SetActive(false);
+            }
+        }
+
+        [Test]
         public void ShowingThePlanReplacesTheSheetAndSuspendsTheExhibits()
         {
             wrist.Build();

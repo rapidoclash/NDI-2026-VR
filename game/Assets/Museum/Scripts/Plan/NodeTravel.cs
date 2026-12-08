@@ -93,6 +93,9 @@ namespace Museum.Plan
             {
                 Xr.MatchOriginUpCameraForward(Vector3.up, facing);
                 Xr.MoveCameraToWorldLocation(position + Vector3.up * Xr.CameraInOriginSpaceHeight);
+                // Auto sync transforms is off: without this the rig's CharacterController would start its
+                // next Move from the old physics position and put the player back.
+                Physics.SyncTransforms();
             }
             else
             {
