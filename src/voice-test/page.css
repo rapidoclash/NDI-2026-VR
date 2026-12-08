@@ -1,0 +1,14 @@
+.voice { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem 4rem; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; }
+.voice__lede { color: #555; }
+.voice__connect { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 1.5rem 0; }
+.voice__connect label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.voice input, .voice button { font: inherit; padding: 0.4rem 0.7rem; }
+.voice__talk { display: block; width: 100%; padding: 1.5rem; font-size: 1.2rem; margin: 1rem 0; cursor: pointer; }
+.voice__talk[aria-pressed='true'] { background: #d39b2a; color: #fff; }
+.voice__log { list-style: none; padding: 0; }
+.voice__log li { padding: 0.4rem 0; border-bottom: 1px solid #eee; }
+.voice__log .you { font-weight: 600; }
+.voice__log .thinking { font-style: italic; color: #666; }
+.voice__log .action { display: inline-block; font-size: 0.8rem; background: #eef; border-radius: 4px; padding: 0 0.4rem; }
+.voice__log .error { color: #8a2c0d; }
+.voice__status { color: #555; }
