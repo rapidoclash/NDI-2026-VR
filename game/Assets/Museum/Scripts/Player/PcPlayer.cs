@@ -27,6 +27,8 @@ namespace Museum.Player
         public ExhibitInteractor Exhibits;
         [Tooltip("Degrees per pixel of mouse movement")]
         public float LookSensitivity = 0.08f;
+        /// <summary>No look, no walking, no cursor capture: something on screen (the plan) has the mouse.</summary>
+        public bool Frozen;
 
         CharacterController body;
         InputAction move, look, run, free, capture;
@@ -57,12 +59,26 @@ namespace Museum.Player
 
         void Update()
         {
+            if (Frozen) return;
             var locked = Cursor.lockState == CursorLockMode.Locked;
             if (free.WasPressedThisFrame() && locked && !SheetOpen()) LockCursor(false);
             else if (capture.WasPressedThisFrame() && !locked) LockCursor(true);
 
             if (Cursor.lockState == CursorLockMode.Locked) Look(look.ReadValue<Vector2>());
             Walk(move.ReadValue<Vector2>(), run.IsPressed());
+        }
+
+        /// <summary>Puts the player at <paramref name="pose"/> (feet), level view; the body is moved, not walked.</summary>
+        public void Teleport(Pose pose)
+        {
+            if (body == null) body = GetComponent<CharacterController>();
+            var was = body.enabled;
+            body.enabled = false;
+            transform.SetPositionAndRotation(pose.position, Quaternion.Euler(0, pose.rotation.eulerAngles.y, 0));
+            pitch = 0;
+            fallSpeed = 0;
+            if (Eye != null) Eye.transform.localRotation = Quaternion.identity;
+            body.enabled = was;
         }
 
         bool SheetOpen() => Exhibits != null && Exhibits.Panel != null && Exhibits.Panel.ShownItemId != null;

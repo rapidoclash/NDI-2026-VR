@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Plan;
 using Museum.Sheets;
 using Museum.World;
 using UnityEditor;
@@ -51,6 +52,7 @@ namespace Museum.Editor
                     }
                 }
                 count += CaptureSheets(camera, target, content, Path.Combine(folder, "sheets"));
+                count += CapturePlan(camera, target, content, folder);
             }
             finally
             {
@@ -58,6 +60,55 @@ namespace Museum.Editor
                 target.Release();
             }
             Debug.Log($"[museum] {count} views captured in {folder}");
+        }
+
+        /// <summary>The plan alone, as the PC shows it: player in Énergie, the first rooms visited.</summary>
+        public static void CapturePlanOnly()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
+            Directory.CreateDirectory(folder);
+            var camera = new GameObject("CaptureCamera").AddComponent<Camera>();
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            try { CapturePlan(camera, target, MuseumLoader.LoadFromResources(), folder); }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+                target.Release();
+            }
+        }
+
+        static int CapturePlan(Camera camera, RenderTexture target, MuseumContent content, string folder)
+        {
+            var anchors = Object.FindObjectsByType<NodeAnchor>(FindObjectsInactive.Include);
+            var fit = PlanFit.Solve(anchors.Select(a => (a.transform.position,
+                new Vector2(content.GetNode(a.NodeId).Plan.X, content.GetNode(a.NodeId).Plan.Y))).ToList());
+            var saved = PlayerPrefs.GetString(VisitedNodes.Key, null);
+            VisitedNodes.Clear();
+            var visited = new VisitedNodes(content);
+            foreach (var id in new[] { "hall", "historique-entree", "historique-fond", "energie-entree", "energie-fond" }) visited.Add(id);
+            var panel = PlanPanel.Create(PlanModel.From(content), SheetSetup.LoadFonts(), withTitle: true);
+            var canvas = new GameObject("PlanCanvas", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            panel.transform.SetParent(canvas.transform, false);
+            var origin = new Vector3(0, 100, 0); // above the museum: nothing behind the panel
+            canvas.transform.position = origin;
+            canvas.transform.localScale = Vector3.one / 1000f;
+            panel.Bind(fit, visited);
+            var energie = anchors.Single(a => a.NodeId == "energie-fond").transform.position;
+            panel.SetPlayer(energie, Coordinates.YawDirection(200), "energie-fond");
+            panel.Hover("ia-entree");
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.2f, 0.2f, 0.2f);
+            camera.fieldOfView = 60;
+            var height = panel.Root.sizeDelta.y / 1000f;
+            var distance = height / 0.8f / (2 * Mathf.Tan(30 * Mathf.Deg2Rad));
+            var eye = origin - Vector3.forward * distance;
+            Shoot(camera, target, eye, Vector3.forward, Path.Combine(folder, "plan.png"));
+            Object.DestroyImmediate(canvas.gameObject);
+            VisitedNodes.Clear();
+            if (!string.IsNullOrEmpty(saved)) PlayerPrefs.SetString(VisitedNodes.Key, saved);
+            return 1;
         }
 
         /// <summary>One view per exhibit with its sheet open, from 1.5 m in front of it.</summary>
