@@ -65,6 +65,19 @@ namespace Museum.Player
             Walk(move.ReadValue<Vector2>(), run.IsPressed());
         }
 
+        /// <summary>Puts the player at <paramref name="pose"/> (feet), level view; the body is moved, not walked.</summary>
+        public void Teleport(Pose pose)
+        {
+            if (body == null) body = GetComponent<CharacterController>();
+            var was = body.enabled;
+            body.enabled = false;
+            transform.SetPositionAndRotation(pose.position, Quaternion.Euler(0, pose.rotation.eulerAngles.y, 0));
+            pitch = 0;
+            fallSpeed = 0;
+            if (Eye != null) Eye.transform.localRotation = Quaternion.identity;
+            body.enabled = was;
+        }
+
         bool SheetOpen() => Exhibits != null && Exhibits.Panel != null && Exhibits.Panel.ShownItemId != null;
 
         void Look(Vector2 delta)
