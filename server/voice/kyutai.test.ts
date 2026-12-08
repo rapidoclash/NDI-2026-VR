@@ -22,8 +22,11 @@ function fakeServer(onConnection: (socket: WebSocket, url: string, headers: Reco
 }
 const send = (socket: WebSocket, msg: Msg) => socket.send(encode(msg));
 const until = async (p: () => boolean) => {
-  for (let i = 0; i < 300 && !p(); i++) await new Promise((r) => setTimeout(r, 5));
-  assert.ok(p(), 'timed out');
+  for (let i = 0; i < 300; i++) {
+    if (p()) return;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.fail('timed out');
 };
 
 test('stt sends 1920-sample float frames on /api/asr-streaming with the api key header', async () => {

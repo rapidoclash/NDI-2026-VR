@@ -6,7 +6,7 @@ import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import type { ExpertDeps } from './expert.ts';
 import { fetchSourceText } from './fetch-source.ts';
-import { BusyVisits, type GuideExtras } from './guide.ts';
+import { answer, BusyVisits, type GuideExtras } from './guide.ts';
 import { knowledgeExtras } from './guide-knowledge.ts';
 import { connectGuideTools } from './guide-tools.ts';
 import { KnowledgeBase } from './knowledge/index.ts';
@@ -14,6 +14,9 @@ import { indexMuseum, museumGuard } from './knowledge-museum.ts';
 import { openAiChatModel, openAiEmbedder } from './llm.ts';
 import { loadMuseum } from './museum.ts';
 import { StatsStore } from './stats.ts';
+import { attachVoice } from './voice/endpoint.ts';
+import { VoiceSession } from './voice/session.ts';
+import { voiceEngines, voiceExtras } from './voice/setup.ts';
 import { VisitStore } from './visits.ts';
 
 const root = new URL('../', import.meta.url);
@@ -69,13 +72,37 @@ const admin =
   knowledge && config.adminToken ? { kb: () => knowledge.kb, expert: () => knowledge.expert, token: config.adminToken } : undefined;
 const app = createApp(ctx, { ...config, stats, siteDir: new URL('dist/', root), guide, admin });
 const server = app.listen(config.port, config.host, () => {
+  const { voice } = config;
   const url = config.publicUrl ?? `http://localhost:${config.port}`;
   console.log(`Museum server ready: ${url} (MCP: ${url}/mcp)`);
   console.log(`  ${museum.rooms.length} rooms, ${museum.nodes.length} positions, ${museum.items.length} exhibits`);
   console.log(guide ? `  AI guide: ${modelName}` : '  AI guide: disabled (no OPENROUTER_API_KEY)');
   console.log(knowledge ? `  Knowledge base: ${config.knowledge.file ?? 'in memory'} (expert ${models.expert?.model})` : '  Knowledge base: disabled');
   console.log(`  Statistics: ${config.statsFile ?? 'in memory (STATS_FILE not set)'}`);
+  console.log(guide && voice.enabled ? `  Voice guide: ${voice.tier} (STT ${voice.sttUrl}, TTS ${voice.ttsUrl})` : '  Voice guide: disabled');
 });
+
+// Voice guide (docs/voice.md): off by default. Its turns are the guide's, with the voice prompt.
+if (guide && config.voice.enabled) {
+  const engines = voiceEngines(config.voice);
+  const extras = voiceExtras(knowledge?.extras);
+  attachVoice(server, {
+    ctx,
+    config: config.voice,
+    makeSession: (visitCode, send) =>
+      new VoiceSession(
+        {
+          tier: config.voice.tier,
+          ...engines,
+          busy,
+          visitCode,
+          runTurn: (history, emit, signal) =>
+            answer({ ctx, model: guide.model, tools: guide.tools, visit: visits.get(visitCode), history, maxTokens, signal, emit, extras }),
+        },
+        send,
+      ),
+  });
+}
 
 const sweeper = setInterval(() => visits.sweep(), 60_000);
 sweeper.unref();

@@ -53,6 +53,7 @@ const EnvSchema = z.object({
   VOICE_TTS_URL: z.url().optional(),
   VOICE_STT_MODEL: z.string().trim().min(1).optional(),
   VOICE_TTS_VOICE: z.string().trim().min(1).optional(),
+  VOICE_TTS_MODEL: z.string().trim().min(1).optional(),
   KYUTAI_API_KEY: z.string().trim().min(1).optional(),
   VOICE_MAX_SESSION_MINUTES: int(15),
   VOICE_IDLE_SECONDS: int(120),
@@ -91,6 +92,7 @@ export type Config = {
     ttsUrl?: string;
     sttModel?: string;
     ttsVoice?: string;
+    ttsModel?: string;
     kyutaiApiKey?: string;
     maxSessionMs: number;
     idleMs: number;
@@ -126,6 +128,7 @@ function missing(e: Env): string[] {
     if (!hasGuide) out.push('  - GUIDE_MODEL (or OPENROUTER_API_KEY): required by VOICE_ENABLED');
     if (!e.VOICE_STT_URL) out.push('  - VOICE_STT_URL: required by VOICE_ENABLED');
     if (!e.VOICE_TTS_URL) out.push('  - VOICE_TTS_URL: required by VOICE_ENABLED');
+    if (!e.VOICE_TTS_VOICE) out.push('  - VOICE_TTS_VOICE: required by VOICE_ENABLED');
   }
   if (e.GUIDE_BASE_URL && !e.GUIDE_MODEL) out.push('  - GUIDE_MODEL: required with GUIDE_BASE_URL');
   return out;
@@ -181,6 +184,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       ttsUrl: e.VOICE_TTS_URL,
       sttModel: e.VOICE_STT_MODEL,
       ttsVoice: e.VOICE_TTS_VOICE,
+      ttsModel: e.VOICE_TTS_MODEL,
       kyutaiApiKey: e.KYUTAI_API_KEY,
       maxSessionMs: e.VOICE_MAX_SESSION_MINUTES * 60_000,
       idleMs: e.VOICE_IDLE_SECONDS * 1000,

@@ -6,7 +6,8 @@ const server = `http://localhost:${process.env.PORT ?? 3000}`;
 export default defineConfig({
   server: {
     proxy: {
-      '/api': server,
+      // ws: the voice guide's WebSocket (/api/visits/:code/voice).
+      '/api': { target: server, ws: true },
       '/mcp': server,
     },
   },

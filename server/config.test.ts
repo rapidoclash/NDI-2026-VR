@@ -77,7 +77,21 @@ test('KNOWLEDGE_ENABLED needs a guide model', () => {
 test('VOICE_ENABLED needs the STT and TTS URLs; tier is light or boost', () => {
   assert.throws(() => loadConfig({ VOICE_ENABLED: 'true', OPENROUTER_API_KEY: 'k' }), /VOICE_STT_URL[\s\S]*VOICE_TTS_URL/);
   assert.throws(() => loadConfig({ VOICE_TIER: 'turbo' }), /VOICE_TIER/);
-  const config = loadConfig({ VOICE_ENABLED: 'true', OPENROUTER_API_KEY: 'k', VOICE_TIER: 'boost', VOICE_STT_URL: 'ws://gpu:8080', VOICE_TTS_URL: 'ws://gpu:8080' });
+  assert.throws(
+    () => loadConfig({ VOICE_ENABLED: 'true', OPENROUTER_API_KEY: 'k', VOICE_STT_URL: 'ws://gpu:8080', VOICE_TTS_URL: 'ws://gpu:8080' }),
+    /VOICE_TTS_VOICE/,
+  );
+  const config = loadConfig({
+    VOICE_ENABLED: 'true',
+    OPENROUTER_API_KEY: 'k',
+    VOICE_TIER: 'boost',
+    VOICE_STT_URL: 'ws://gpu:8080',
+    VOICE_TTS_URL: 'ws://gpu:8080',
+    VOICE_TTS_VOICE: 'fr-voice',
+    VOICE_TTS_MODEL: 'piper',
+  });
+  assert.equal(config.voice.ttsVoice, 'fr-voice');
+  assert.equal(config.voice.ttsModel, 'piper');
   assert.equal(config.voice.enabled, true);
   assert.equal(config.voice.tier, 'boost');
   assert.equal(config.voice.maxSessionMs, 15 * 60_000);
