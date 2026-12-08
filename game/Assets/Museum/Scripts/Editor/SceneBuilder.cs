@@ -195,7 +195,9 @@ namespace Museum.Editor
             travel.Xr = mode.Xr.GetComponent<XROrigin>();
             travel.XrFade = ScreenFade.Create(mode.XrEye);
 
-            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            // Mouse on PC, controller rays in XR: WristPlan enables the module of the mode at start.
+            var events = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            events.AddComponent<UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule>().enabled = false;
 
             var toggle = new GameObject("PlanToggle").AddComponent<PlanToggle>();
             toggle.Fonts = fonts;
@@ -206,6 +208,13 @@ namespace Museum.Editor
                                     .FirstOrDefault(r => r.action.actionMap.name == "Player" && r.action.name == "Plan")
                                 ?? throw new MuseumDataException($"{InputActionsPath}: action Player/Plan missing");
             toggle.Hint = PlanToggle.CreateHint(fonts.SemiBold);
+
+            var wrist = new GameObject("WristPlan").AddComponent<WristPlan>();
+            wrist.Fonts = fonts;
+            wrist.Travel = travel;
+            wrist.Exhibits = interactor;
+            wrist.Head = mode.XrEye.transform;
+            wrist.LeftHand = mode.XrSheetHand;
         }
 
         /// <summary>Bakes the room lights into lightmaps (all lights are Baked: no realtime light cost on Quest).</summary>

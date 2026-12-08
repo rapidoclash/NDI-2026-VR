@@ -40,7 +40,8 @@ namespace Museum.Plan
         public static float ScaleFor(Vector2 canvasSize, Vector2 panel) =>
             Mathf.Min(canvasSize.y * HeightShare / panel.y, canvasSize.x * MaxWidthShare / panel.x);
 
-        void Awake()
+        // Start, not Awake: PlayerMode picks the mode in its own Awake.
+        void Start()
         {
             if (PlayerMode.Current == PlayerMode.Mode.Xr)
             {
@@ -51,7 +52,7 @@ namespace Museum.Plan
             Build();
         }
 
-        /// <summary>Builds the overlay and the panel from the data (once; Awake calls it).</summary>
+        /// <summary>Builds the overlay and the panel from the data (once; Start calls it).</summary>
         public void Build()
         {
             if (Panel != null) return;
