@@ -64,7 +64,7 @@ namespace Museum.Plan
         public static readonly Vector2 Centre = new Vector2(50, 50);
         public static readonly Color DoorColor = new Color32(0x9a, 0x93, 0x89, 0xff);
         const float LabelSpread = 1.42f, SideLabelGap = 4.5f, HallLabelDrop = 6.5f;
-        const float HallRadius = 9f, RoomRadius = 5f, RoomStroke = 5f;
+        const float HallRadius = 9f, RoomRadius = 5f, RoomStroke = 10f;
 
         readonly MuseumContent content;
         public IReadOnlyList<PlanDot> Dots { get; }
