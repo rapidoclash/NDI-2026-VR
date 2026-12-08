@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-07. Builds on [`2026-12-04-vr-game-design.md`](2026-12-04-vr-game-design.md) (goal 4, "AI guide,
 by voice and by text") and on the site's guide ([`docs/guide.md`](../../guide.md)). Origin: the two chains sketched in
-`Écho/chaine-guide-vocal.svg` and `Écho/chaine-speech-to-speech.svg`.
+`docs/voice/chaine-guide-vocal.svg` and `docs/voice/chaine-speech-to-speech.svg`.
 
 ## Intent
 
