@@ -4,9 +4,15 @@
 
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import type { ExpertDeps } from './expert.ts';
+import { fetchSourceText } from './fetch-source.ts';
+import { BusyVisits, type GuideExtras } from './guide.ts';
+import { knowledgeExtras } from './guide-knowledge.ts';
 import { connectGuideTools } from './guide-tools.ts';
+import { KnowledgeBase } from './knowledge/index.ts';
+import { indexMuseum, museumGuard } from './knowledge-museum.ts';
+import { openAiChatModel, openAiEmbedder } from './llm.ts';
 import { loadMuseum } from './museum.ts';
-import { openRouterModel } from './openrouter.ts';
 import { StatsStore } from './stats.ts';
 import { VisitStore } from './visits.ts';
 
@@ -18,14 +24,44 @@ const stats = new StatsStore({ file: config.statsFile });
 
 const ctx = { museum, visits };
 
-// AI guide: enabled by an OpenRouter key. It uses the museum's MCP tools, connected in process.
-const { apiKey, model: modelName, maxTokens } = config.guide;
-const guide = apiKey
+// Learning knowledge base (docs/voice.md): off by default.
+const { models } = config;
+let knowledge: { kb: KnowledgeBase; extras: GuideExtras; expert: ExpertDeps } | undefined;
+if (config.knowledge.enabled && models.expert && models.verifier && models.embeddings) {
+  const kb = await KnowledgeBase.open({
+    file: config.knowledge.file,
+    embedder: openAiEmbedder(models.embeddings),
+    reviewMonths: config.knowledge.reviewMonths,
+    rejectedTtlMonths: config.knowledge.rejectedTtlMonths,
+    guard: museumGuard(museum),
+  });
+  await indexMuseum(kb, museum);
+  await kb.sweep();
+  setInterval(() => void kb.sweep().catch((e: unknown) => console.error('knowledge sweep:', e)), 24 * 3_600_000).unref();
+  const expert: ExpertDeps = {
+    museum,
+    kb,
+    expert: openAiChatModel(models.expert),
+    verifier: openAiChatModel(models.verifier),
+    models: { expert: models.expert.model, verifier: models.verifier.model },
+    fetchSource: (url, signal) => fetchSourceText(url, { signal }),
+  };
+  knowledge = { kb, expert, extras: knowledgeExtras({ ctx, kb, expert }) };
+}
+
+// AI guide: enabled by an OpenRouter key (or GUIDE_*). It uses the museum's MCP tools, connected in process.
+// One answer at a time per visit, shared by the chat and the voice guide.
+const busy = new BusyVisits();
+const { maxTokens } = config.guide;
+const modelName = models.guide?.model;
+const guide = models.guide
   ? {
-      model: openRouterModel({ apiKey, model: modelName, referer: config.publicUrl }),
+      model: openAiChatModel(models.guide),
       tools: await connectGuideTools(ctx),
       maxTokens,
       rateLimits: { perIp: config.rateLimits.guide, perVisit: config.rateLimits.guideVisit },
+      busy,
+      ...(knowledge ? { extras: knowledge.extras } : {}),
     }
   : undefined;
 
@@ -35,6 +71,7 @@ const server = app.listen(config.port, config.host, () => {
   console.log(`Museum server ready: ${url} (MCP: ${url}/mcp)`);
   console.log(`  ${museum.rooms.length} rooms, ${museum.nodes.length} positions, ${museum.items.length} exhibits`);
   console.log(guide ? `  AI guide: ${modelName}` : '  AI guide: disabled (no OPENROUTER_API_KEY)');
+  console.log(knowledge ? `  Knowledge base: ${config.knowledge.file ?? 'in memory'} (expert ${models.expert?.model})` : '  Knowledge base: disabled');
   console.log(`  Statistics: ${config.statsFile ?? 'in memory (STATS_FILE not set)'}`);
 });
 
