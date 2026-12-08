@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Museum.Data;
+using Museum.World;
 using UnityEngine;
 
 namespace Museum.Plan
@@ -30,6 +31,18 @@ namespace Museum.Plan
         {
             var d = Mul(c, Floor(worldDirection, Mirrored));
             return d.sqrMagnitude < 1e-12f ? Vector2.zero : d.normalized;
+        }
+
+        /// <summary>The fit of the node anchors of a scene onto the plan points of their nodes.</summary>
+        public static PlanFit FromAnchors(MuseumContent content, IEnumerable<NodeAnchor> anchors)
+        {
+            var pairs = new List<(Vector3, Vector2)>();
+            foreach (var a in anchors)
+            {
+                var node = content.GetNode(a.NodeId);
+                if (node != null) pairs.Add((a.transform.position, new Vector2(node.Plan.X, node.Plan.Y)));
+            }
+            return Solve(pairs);
         }
 
         public static PlanFit Solve(IReadOnlyList<(Vector3 world, Vector2 plan)> pairs)

@@ -36,17 +36,18 @@ namespace Museum.Plan
             fade.quad = go.GetComponent<MeshRenderer>();
             fade.quad.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             fade.quad.receiveShadows = false;
-            fade.material = new Material(Shader.Find("Sprites/Default")) { renderQueue = 5000 };
-            fade.quad.sharedMaterial = fade.material;
-            fade.Alpha = 0;
+            fade.Awake();
             return fade;
         }
 
+        // The material is made at run time: one made in the editor would not be saved with the scene.
         void Awake()
         {
-            if (quad != null) return;
+            if (material != null) return;
             quad = GetComponent<MeshRenderer>();
-            material = quad.sharedMaterial;
+            material = new Material(Shader.Find("Sprites/Default")) { name = "Fade", renderQueue = 5000, hideFlags = HideFlags.DontSave };
+            quad.sharedMaterial = material;
+            Alpha = 0;
         }
     }
 }

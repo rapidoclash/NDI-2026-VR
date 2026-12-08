@@ -2,13 +2,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Plan;
 using Museum.Player;
 using Museum.Sheets;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Unity.XR.CoreUtils;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -122,7 +126,8 @@ namespace Museum.Editor
             var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
             interactor.Panel = SheetPanel.Create(fonts);
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
-            AddPlayers(content, interactor);
+            var mode = AddPlayers(content, interactor);
+            AddPlan(mode, interactor, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -138,7 +143,7 @@ namespace Museum.Editor
         /// The PC player and the XR rig, both on the start node of the data and saved inactive:
         /// <see cref="PlayerMode"/> enables one at start.
         /// </summary>
-        static void AddPlayers(MuseumContent content, ExhibitInteractor interactor)
+        static PlayerMode AddPlayers(MuseumContent content, ExhibitInteractor interactor)
         {
             var start = Object.FindObjectsByType<NodeAnchor>()
                             .FirstOrDefault(n => n.NodeId == content.Meta.StartNode)
@@ -175,6 +180,32 @@ namespace Museum.Editor
             mode.Exhibits = interactor;
             pc.gameObject.SetActive(false);
             rig.SetActive(false);
+            return mode;
+        }
+
+        /// <summary>
+        /// The museum plan: travel between nodes (with a fade on each player's camera), the UI event
+        /// system, and the PC presenter on the Plan key. The panel itself is built at run time from the data.
+        /// </summary>
+        static void AddPlan(PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
+        {
+            var travel = new GameObject("Travel").AddComponent<NodeTravel>();
+            travel.Pc = mode.Pc;
+            travel.PcFade = ScreenFade.Create(mode.Pc.Eye);
+            travel.Xr = mode.Xr.GetComponent<XROrigin>();
+            travel.XrFade = ScreenFade.Create(mode.XrEye);
+
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            var toggle = new GameObject("PlanToggle").AddComponent<PlanToggle>();
+            toggle.Fonts = fonts;
+            toggle.Travel = travel;
+            toggle.Pc = mode.Pc;
+            toggle.Exhibits = interactor;
+            toggle.PlanAction = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath).OfType<InputActionReference>()
+                                    .FirstOrDefault(r => r.action.actionMap.name == "Player" && r.action.name == "Plan")
+                                ?? throw new MuseumDataException($"{InputActionsPath}: action Player/Plan missing");
+            toggle.Hint = PlanToggle.CreateHint(fonts.SemiBold);
         }
 
         /// <summary>Bakes the room lights into lightmaps (all lights are Baked: no realtime light cost on Quest).</summary>

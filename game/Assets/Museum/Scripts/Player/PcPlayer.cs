@@ -27,6 +27,8 @@ namespace Museum.Player
         public ExhibitInteractor Exhibits;
         [Tooltip("Degrees per pixel of mouse movement")]
         public float LookSensitivity = 0.08f;
+        /// <summary>No look, no walking, no cursor capture: something on screen (the plan) has the mouse.</summary>
+        public bool Frozen;
 
         CharacterController body;
         InputAction move, look, run, free, capture;
@@ -57,6 +59,7 @@ namespace Museum.Player
 
         void Update()
         {
+            if (Frozen) return;
             var locked = Cursor.lockState == CursorLockMode.Locked;
             if (free.WasPressedThisFrame() && locked && !SheetOpen()) LockCursor(false);
             else if (capture.WasPressedThisFrame() && !locked) LockCursor(true);

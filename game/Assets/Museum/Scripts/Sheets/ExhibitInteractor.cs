@@ -37,11 +37,18 @@ namespace Museum.Sheets
         MuseumContent content;
         readonly Dictionary<string, ExhibitAnchor> exhibits = new Dictionary<string, ExhibitAnchor>();
 
+        /// <summary>No pick, no sheet opened or closed, no hint: something else (the plan) has the input.</summary>
+        public bool Suspended;
+
         /// <summary>The exhibit looked at this frame, or null.</summary>
         public string Picked { get; private set; }
 
-        void Awake()
+        void Awake() => Build();
+
+        /// <summary>Loads the content and finds the exhibits (once; Awake calls it).</summary>
+        public void Build()
         {
+            if (content != null) return;
             content = MuseumLoader.LoadFromResources();
             foreach (var a in FindObjectsByType<ExhibitAnchor>())
                 exhibits[a.ItemId] = a;
@@ -50,6 +57,12 @@ namespace Museum.Sheets
 
         void Update()
         {
+            if (Suspended)
+            {
+                Picked = null;
+                if (Hint != null) Hint.SetActive(false);
+                return;
+            }
             var eye = Eye != null ? Eye : Camera.main;
             if (eye == null) return;
             var origin = eye.transform.position;

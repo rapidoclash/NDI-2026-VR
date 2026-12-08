@@ -59,13 +59,16 @@ namespace Museum.Plan
             }
         }
 
-        void Awake()
+        public MuseumContent Content => content;
+
+        void Awake() => EnsureReady();
+
+        /// <summary>Loads the content and the visited positions unless <see cref="Init"/> did (any Awake order).</summary>
+        public void EnsureReady()
         {
-            if (content == null)
-            {
-                var museum = MuseumLoader.LoadFromResources();
-                Init(museum, new VisitedNodes(museum));
-            }
+            if (content != null) return;
+            var museum = MuseumLoader.LoadFromResources();
+            Init(museum, new VisitedNodes(museum));
         }
 
         void Update() => Tick(Time.deltaTime);
