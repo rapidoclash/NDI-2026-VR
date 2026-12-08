@@ -17,6 +17,7 @@
     "typecheck": "tsc && tsc -p tsconfig.node.json",
     "check:data": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/museum.ts check",
     "data:schema": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/museum.ts schema",
+    "knowledge:index": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/knowledge.ts index",
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
