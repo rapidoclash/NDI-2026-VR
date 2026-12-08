@@ -65,7 +65,9 @@ const guide = models.guide
     }
   : undefined;
 
-const app = createApp(ctx, { ...config, stats, siteDir: new URL('dist/', root), guide });
+const admin =
+  knowledge && config.adminToken ? { kb: () => knowledge.kb, expert: () => knowledge.expert, token: config.adminToken } : undefined;
+const app = createApp(ctx, { ...config, stats, siteDir: new URL('dist/', root), guide, admin });
 const server = app.listen(config.port, config.host, () => {
   const url = config.publicUrl ?? `http://localhost:${config.port}`;
   console.log(`Museum server ready: ${url} (MCP: ${url}/mcp)`);

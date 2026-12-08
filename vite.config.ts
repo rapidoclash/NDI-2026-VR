@@ -18,6 +18,8 @@ export default defineConfig({
         stats: 'stats.html',
         mentions: 'mentions-legales.html',
         confidentialite: 'confidentialite.html',
+        // Knowledge base admin (/admin, protected by ADMIN_TOKEN on the API side).
+        admin: 'admin.html',
       },
     },
   },
