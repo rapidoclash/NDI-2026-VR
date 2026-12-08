@@ -38,6 +38,23 @@ SRC_DATA = os.path.join(REPO_ROOT, 'src', 'data')
 PUBLIC = os.path.join(REPO_ROOT, 'public')
 
 
+def set_game_dir(path):
+    """Write the export under `path` in place of game/Assets/Museum (tests)."""
+    global GAME_DIR, ROOMS_DIR, DATA_DIR, IMAGES_DIR
+    GAME_DIR = contained(path)
+    ROOMS_DIR = os.path.join(GAME_DIR, 'Rooms')
+    DATA_DIR = os.path.join(GAME_DIR, 'Resources', 'Data')
+    IMAGES_DIR = os.path.join(GAME_DIR, 'Resources', 'Images')
+
+
+def _room_file(name):
+    """Room id of a room file (`<id>.glb` or its `.meta`), None for any other file."""
+    for suffix in ('.glb.meta', '.glb'):
+        if name.endswith(suffix):
+            return name[:-len(suffix)]
+    return None
+
+
 def parse_args():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     p = argparse.ArgumentParser()
@@ -153,8 +170,8 @@ def export_rooms(builders, only, texel_per_m):
         print(f'[museum] room {rid}: exported')
 
     for name in os.listdir(ROOMS_DIR):
-        stem, ext = os.path.splitext(name)
-        if ext in ('.glb', '.meta') and stem.split('.')[0] not in ids:
+        room = _room_file(name)
+        if room is not None and room not in ids:
             os.remove(os.path.join(ROOMS_DIR, name))
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'rooms': result}, f, indent=2, ensure_ascii=False)

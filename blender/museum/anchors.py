@@ -18,6 +18,12 @@ def add(collection, kind, ident, location, yaw_deg):
         raise ValueError(f'unknown anchor kind: {kind!r}')
     name = kind if ident is None else f'{kind}:{ident}'
     obj = bpy.data.objects.new(name, None)
+    if obj.name != name:
+        # Blender renames a taken name (`slot.001`) and cuts names past 63 bytes: the game,
+        # which finds anchors by name, would miss this one.
+        got = obj.name
+        bpy.data.objects.remove(obj)
+        raise ValueError(f'anchor {name!r} is already taken or too long (Blender named it {got!r})')
     obj.empty_display_type = 'ARROWS'
     obj.empty_display_size = 0.3
     obj.location = tuple(location)

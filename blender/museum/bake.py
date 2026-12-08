@@ -15,6 +15,7 @@ import os
 
 import bmesh
 import bpy
+import numpy as np
 
 from .paths import contained
 
@@ -68,6 +69,8 @@ def _convert_to_meshes(collection):
     cutters = _cutters(collection)
     targets = [o for o in collection.all_objects
                if o.type in ('MESH', 'FONT') and o not in cutters]
+    if not targets:
+        return []
     bpy.ops.object.select_all(action='DESELECT')
     for obj in targets:
         obj.hide_set(False)
@@ -221,17 +224,19 @@ class _Rewire:
             tree.nodes.remove(self.scale)
 
 
-def _new_image(name, size, non_color):
+def _new_image(name, size, non_color, float_buffer=False):
     old = bpy.data.images.get(name)
     if old:
         bpy.data.images.remove(old)
-    image = bpy.data.images.new(name, size, size, alpha=False, float_buffer=False)
+    image = bpy.data.images.new(name, size, size, alpha=False, float_buffer=float_buffer)
     image.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
     return image
 
 
 def _bake_pass(scene, obj, image, kind, rewire=None, strength=1.0):
-    mats = [s.material for s in obj.material_slots if s.material]
+    # One entry per material: two slots sharing one would get two image nodes and two
+    # nested rewires of the same node tree.
+    mats = list(dict.fromkeys(s.material for s in obj.material_slots if s.material))
     added = []
     for mat in mats:
         node = mat.node_tree.nodes.new('ShaderNodeTexImage')
@@ -278,13 +283,32 @@ def _metallic(obj):
     return 0.0
 
 
-def _emission_strength(obj):
-    best = 0.0
-    for slot in obj.material_slots:
-        for bsdf in _principled_nodes(slot.material):
-            sock = bsdf.inputs['Emission Strength']
-            best = max(best, 1.0 if sock.is_linked else sock.default_value)
-    return best
+def _srgb(linear):
+    return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * np.power(linear, 1 / 2.4) - 0.055)
+
+
+def _bake_emission(scene, obj, size):
+    """Emission (colour x strength), scaled into [0, 1] for an 8-bit map.
+
+    Baked first into a float image, so strengths above 1, set or driven by nodes (a star
+    mask x 8), are not clipped; the peak becomes the baked material's strength.
+    Returns (image, strength), or (None, 0.0) when nothing glows.
+    """
+    raw = _new_image(f'{obj.name}_emit_raw', size, True, float_buffer=True)
+    _bake_pass(scene, obj, raw, 'EMIT', rewire='Emission Color', strength=1.0)
+    px = np.empty(size * size * 4, dtype=np.float32)
+    raw.pixels.foreach_get(px)
+    bpy.data.images.remove(raw)
+    rgb = np.clip(px.reshape(-1, 4)[:, :3], 0.0, None)
+    peak = float(rgb.max())
+    if peak <= 0.0:
+        return None, 0.0
+    out = np.ones((size * size, 4), dtype=np.float32)
+    out[:, :3] = _srgb(rgb / peak)
+    emit = _new_image(f'{obj.name}_emit', size, False)
+    emit.pixels.foreach_set(out.ravel())
+    emit.update()
+    return emit, peak
 
 
 def _bake_object(scene, obj, out_dir, texel_per_m, max_px):
@@ -299,18 +323,16 @@ def _bake_object(scene, obj, out_dir, texel_per_m, max_px):
     _bake_pass(scene, obj, rough, 'EMIT', rewire='Roughness')
     _bake_pass(scene, obj, normal, 'NORMAL')
     images = [color, rough, normal]
-    emit = None
-    if _emits(obj):
-        emit = _new_image(f'{obj.name}_emit', size, False)
-        _bake_pass(scene, obj, emit, 'EMIT', rewire='Emission Color', strength=_emission_strength(obj))
+    emit, strength = _bake_emission(scene, obj, size) if _emits(obj) else (None, 0.0)
+    if emit is not None:
         images.append(emit)
     written = [_save(im, out_dir) for im in images]
-    _assign(obj, _baked_material(obj, color, rough, normal, emit))
+    _assign(obj, _baked_material(obj, color, rough, normal, emit, strength))
     return written
 
 
-def _baked_material(obj, color, rough, normal, emit):
-    metallic, strength = _metallic(obj), _emission_strength(obj)
+def _baked_material(obj, color, rough, normal, emit, strength):
+    metallic = _metallic(obj)
     mat = bpy.data.materials.new(f'baked_{obj.name}')
     mat.use_nodes = True
     tree = mat.node_tree
