@@ -44,7 +44,9 @@ export type Guard = (input: ProposeInput) => string | null;
 
 export class KnowledgeRefused extends Error {
   override name = 'KnowledgeRefused';
-  constructor(readonly reason: string) {
+  readonly reason: string;
+  constructor(reason: string) {
     super(`knowledge entry refused: ${reason}`);
+    this.reason = reason;
   }
 }

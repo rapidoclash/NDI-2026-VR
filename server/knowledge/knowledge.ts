@@ -32,10 +32,13 @@ function addMonths(date: Date, months: number): Date {
 const textOf = (entry: Entry) => (entry.kind === 'answer' ? `${entry.question}\n${entry.answer}` : entry.text);
 
 export class KnowledgeBase {
-  private constructor(
-    private readonly options: KnowledgeOptions,
-    private records: StoredRecord[],
-  ) {}
+  private readonly options: KnowledgeOptions;
+  private records: StoredRecord[];
+
+  private constructor(options: KnowledgeOptions, records: StoredRecord[]) {
+    this.options = options;
+    this.records = records;
+  }
 
   static async open(options: KnowledgeOptions): Promise<KnowledgeBase> {
     const stored = loadStore(options.file);
