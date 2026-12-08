@@ -1,6 +1,8 @@
 // Server configuration, read from environment variables only (secrets never live in the repo).
 
 import { z } from 'zod';
+import type { ModelEndpoint } from './llm.ts';
+import { openRouterEndpoint } from './openrouter.ts';
 
 const int = (fallback: number, min = 1) => z.coerce.number().int().min(min).default(fallback);
 
@@ -33,7 +35,38 @@ const EnvSchema = z.object({
   RATE_LIMIT_GUIDE_VISIT: int(6),
   /** JSON file of the audience counters (a Docker volume in production). In memory when not set. */
   STATS_FILE: z.string().optional(),
+  // Model endpoints (OpenAI-compatible) per role. GUIDE_* replace OPENROUTER_* for the guide when set.
+  ...endpointVars('GUIDE'),
+  ...endpointVars('EXPERT'),
+  ...endpointVars('VERIFIER'),
+  ...endpointVars('EMBEDDINGS'),
+  /** Learning knowledge base (docs/voice.md). Off by default. */
+  KNOWLEDGE_ENABLED: z.stringbool().default(false),
+  /** JSON file of the knowledge base (a Docker volume). In memory when not set. */
+  KNOWLEDGE_FILE: z.string().optional(),
+  KNOWLEDGE_REVIEW_MONTHS: int(6),
+  KNOWLEDGE_REJECTED_TTL_MONTHS: int(3),
+  /** Voice guide (docs/voice.md). Off by default. */
+  VOICE_ENABLED: z.stringbool().default(false),
+  VOICE_TIER: z.enum(['light', 'boost']).default('light'),
+  VOICE_STT_URL: z.url().optional(),
+  VOICE_TTS_URL: z.url().optional(),
+  VOICE_STT_MODEL: z.string().trim().min(1).optional(),
+  VOICE_TTS_VOICE: z.string().trim().min(1).optional(),
+  KYUTAI_API_KEY: z.string().trim().min(1).optional(),
+  VOICE_MAX_SESSION_MINUTES: int(15),
+  VOICE_IDLE_SECONDS: int(120),
+  /** Bearer token of the knowledge admin page. Without it the admin API is disabled. */
+  ADMIN_TOKEN: z.string().trim().min(16).optional(),
 });
+
+function endpointVars<P extends string>(prefix: P) {
+  return {
+    [`${prefix}_BASE_URL`]: z.url().optional(),
+    [`${prefix}_API_KEY`]: z.string().trim().min(1).optional(),
+    [`${prefix}_MODEL`]: z.string().trim().min(1).optional(),
+  } as Record<`${P}_BASE_URL` | `${P}_API_KEY` | `${P}_MODEL`, z.ZodOptional<z.ZodString>>;
+}
 
 export type Config = {
   port: number;
@@ -48,7 +81,55 @@ export type Config = {
   /** Maximum size of a JSON request body. */
   bodyLimit: string;
   statsFile: string | undefined;
+  /** Model endpoints per role; undefined: not configured. */
+  models: { guide?: ModelEndpoint; expert?: ModelEndpoint; verifier?: ModelEndpoint; embeddings?: ModelEndpoint };
+  knowledge: { enabled: boolean; file: string | undefined; reviewMonths: number; rejectedTtlMonths: number };
+  voice: {
+    enabled: boolean;
+    tier: 'light' | 'boost';
+    sttUrl?: string;
+    ttsUrl?: string;
+    sttModel?: string;
+    ttsVoice?: string;
+    kyutaiApiKey?: string;
+    maxSessionMs: number;
+    idleMs: number;
+  };
+  adminToken: string | undefined;
 };
+
+type Env = z.output<typeof EnvSchema>;
+
+function endpoint(e: Env, prefix: 'GUIDE' | 'EXPERT' | 'VERIFIER' | 'EMBEDDINGS'): ModelEndpoint | undefined {
+  const baseUrl = e[`${prefix}_BASE_URL`];
+  const model = e[`${prefix}_MODEL`];
+  const apiKey = e[`${prefix}_API_KEY`];
+  if (!baseUrl || !model) return undefined;
+  return { baseUrl, ...(apiKey ? { apiKey } : {}), model };
+}
+
+/** Every variable missing for the features turned on, as "NAME: reason" lines. */
+function missing(e: Env): string[] {
+  const out: string[] = [];
+  const need = (prefix: string, why: string) => {
+    for (const suffix of ['BASE_URL', 'MODEL'])
+      if (!e[`${prefix}_${suffix}` as keyof Env]) out.push(`  - ${prefix}_${suffix}: required by ${why}`);
+  };
+  const hasGuide = Boolean(e.OPENROUTER_API_KEY || (e.GUIDE_BASE_URL && e.GUIDE_MODEL));
+  if (e.KNOWLEDGE_ENABLED) {
+    if (!hasGuide) out.push('  - GUIDE_MODEL (or OPENROUTER_API_KEY): required by KNOWLEDGE_ENABLED');
+    need('EXPERT', 'KNOWLEDGE_ENABLED');
+    need('VERIFIER', 'KNOWLEDGE_ENABLED');
+    need('EMBEDDINGS', 'KNOWLEDGE_ENABLED');
+  }
+  if (e.VOICE_ENABLED) {
+    if (!hasGuide) out.push('  - GUIDE_MODEL (or OPENROUTER_API_KEY): required by VOICE_ENABLED');
+    if (!e.VOICE_STT_URL) out.push('  - VOICE_STT_URL: required by VOICE_ENABLED');
+    if (!e.VOICE_TTS_URL) out.push('  - VOICE_TTS_URL: required by VOICE_ENABLED');
+  }
+  if (e.GUIDE_BASE_URL && !e.GUIDE_MODEL) out.push('  - GUIDE_MODEL: required with GUIDE_BASE_URL');
+  return out;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // An empty variable (e.g. `PUBLIC_URL: ${PUBLIC_URL:-}` in compose.yaml) means "not set".
@@ -59,6 +140,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid environment variables:\n${details}`);
   }
   const e = parsed.data;
+  const problems = missing(e);
+  if (problems.length > 0) throw new Error(`Invalid environment variables:\n${problems.join('\n')}`);
+  const guideEndpoint =
+    endpoint(e, 'GUIDE') ?? (e.OPENROUTER_API_KEY ? openRouterEndpoint(e.OPENROUTER_API_KEY, e.OPENROUTER_MODEL, e.PUBLIC_URL) : undefined);
   return {
     port: e.PORT,
     host: e.HOST,
@@ -82,5 +167,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     guide: { apiKey: e.OPENROUTER_API_KEY, model: e.OPENROUTER_MODEL, maxTokens: e.GUIDE_MAX_TOKENS },
     bodyLimit: '32kb',
     statsFile: e.STATS_FILE,
+    models: { guide: guideEndpoint, expert: endpoint(e, 'EXPERT'), verifier: endpoint(e, 'VERIFIER'), embeddings: endpoint(e, 'EMBEDDINGS') },
+    knowledge: {
+      enabled: e.KNOWLEDGE_ENABLED,
+      file: e.KNOWLEDGE_FILE,
+      reviewMonths: e.KNOWLEDGE_REVIEW_MONTHS,
+      rejectedTtlMonths: e.KNOWLEDGE_REJECTED_TTL_MONTHS,
+    },
+    voice: {
+      enabled: e.VOICE_ENABLED,
+      tier: e.VOICE_TIER,
+      sttUrl: e.VOICE_STT_URL,
+      ttsUrl: e.VOICE_TTS_URL,
+      sttModel: e.VOICE_STT_MODEL,
+      ttsVoice: e.VOICE_TTS_VOICE,
+      kyutaiApiKey: e.KYUTAI_API_KEY,
+      maxSessionMs: e.VOICE_MAX_SESSION_MINUTES * 60_000,
+      idleMs: e.VOICE_IDLE_SECONDS * 1000,
+    },
+    adminToken: e.ADMIN_TOKEN,
   };
 }
