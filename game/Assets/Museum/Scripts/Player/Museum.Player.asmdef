@@ -1,0 +1,20 @@
+{
+    "name": "Museum.Player",
+    "rootNamespace": "Museum.Player",
+    "references": [
+        "Museum.World",
+        "Museum.Sheets",
+        "Unity.InputSystem",
+        "Unity.XR.Interaction.Toolkit.Samples.StarterAssets",
+        "Unity.XR.Management"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

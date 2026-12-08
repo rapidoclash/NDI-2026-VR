@@ -1,0 +1,35 @@
+{
+    "name": "Museum.Tests.Editor",
+    "rootNamespace": "Museum.Tests",
+    "references": [
+        "Museum.Data",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Museum.World",
+        "Museum.Editor",
+        "Museum.Sheets",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Museum.Player",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.InputSystem",
+        "Unity.XR.Interaction.Toolkit.Samples.StarterAssets"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

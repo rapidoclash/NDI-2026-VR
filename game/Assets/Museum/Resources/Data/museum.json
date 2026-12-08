@@ -1,0 +1,5 @@
+{
+  "$schema": "./museum.schema.json",
+  "meta": { "title": "Musée des Réussites de l'Humanité", "subtitle": "2006 — 2046", "startNode": "hall" },
+  "rooms": ["hall", "historique", "energie", "ia", "espace", "sport", "ville"]
+}

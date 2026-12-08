@@ -161,9 +161,12 @@ def build(scene):
     scene.collection.children.link(root)
     cams = bpy.data.collections.new('Cameras')
     scene.collection.children.link(cams)
+    builders = []
     for room in rooms:
-        RoomBuilder(room, themes.get(room.id, {}), shared, root, by_id, museum).build(cams)
-    return rooms
+        builder = RoomBuilder(room, themes.get(room.id, {}), shared, root, by_id, museum)
+        builder.build(cams)
+        builders.append(builder)
+    return rooms, builders
 
 
 def door_report(rooms, path):
@@ -228,7 +231,7 @@ def main():
     scene = reset_scene()
     setup_world(scene)
     setup_render(scene, args)
-    rooms = build(scene)
+    rooms, _ = build(scene)
     os.makedirs(OUT_DIR, exist_ok=True)
     door_report(rooms, os.path.join(OUT_DIR, 'door-yaws.json'))
     if args.save:
@@ -238,4 +241,5 @@ def main():
         render(scene, rooms, args)
 
 
-main()
+if __name__ == '__main__':
+    main()

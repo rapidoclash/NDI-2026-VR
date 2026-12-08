@@ -1,0 +1,202 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "sport",
+  "kind": "theme",
+  "name": "Sport",
+  "tagline": "Plus haut, plus vite, plus juste",
+  "color": "#c0573e",
+  "entryNode": "sport-entree",
+  "nodes": [
+    {
+      "id": "sport-entree",
+      "name": "Entrée de la salle Sport",
+      "panorama": "/panoramas/sport-entree.webp",
+      "plan": { "x": 21, "y": 58 },
+      "links": [{ "to": "espace-fond" }, { "to": "sport-milieu" }],
+      "markers": [
+        { "item": "phelps-pekin", "yaw": -160, "pitch": -1 },
+        { "item": "curry-trois-points", "yaw": -110, "pitch": -1 },
+        { "item": "mayer-decathlon", "yaw": -60, "pitch": -1 },
+        { "item": "jo-paris-2024", "yaw": 70, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "duplantis-perche", "yaw": -39, "pitch": -1 },
+        { "item": "marathon-sous-2h", "yaw": -34, "pitch": 0 },
+        { "item": "cr7-1000-buts", "yaw": -18, "pitch": 0 },
+        { "item": "grand-chelem-25", "yaw": 23, "pitch": 0 },
+        { "item": "cent-metres-9-50", "yaw": -4, "pitch": 0 },
+        { "item": "nba-100-points", "yaw": 16, "pitch": 0 },
+        { "item": "saut-9-metres", "yaw": -15, "pitch": 0 },
+        { "item": "utmb-sous-15h", "yaw": -13, "pitch": 0 }
+      ]
+    },
+    {
+      "id": "sport-milieu",
+      "name": "Galerie des exploits",
+      "panorama": "/panoramas/sport-milieu.webp",
+      "plan": { "x": 20, "y": 50 },
+      "links": [{ "to": "sport-entree" }, { "to": "sport-fond" }],
+      "markers": [
+        { "item": "duplantis-perche", "yaw": -140, "pitch": -1 },
+        { "item": "marathon-sous-2h", "yaw": -90, "pitch": -1 },
+        { "item": "cr7-1000-buts", "yaw": -40, "pitch": -1 },
+        { "item": "grand-chelem-25", "yaw": 90, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "phelps-pekin", "yaw": -178, "pitch": 0 },
+        { "item": "curry-trois-points", "yaw": -162, "pitch": 0 },
+        { "item": "jo-paris-2024", "yaw": 142, "pitch": 0 },
+        { "item": "utmb-sous-15h", "yaw": -18, "pitch": 0 },
+        { "item": "cent-metres-9-50", "yaw": -2, "pitch": 0 },
+        { "item": "nba-100-points", "yaw": 38, "pitch": 0 },
+        { "item": "mayer-decathlon", "yaw": -155, "pitch": -1 },
+        { "item": "saut-9-metres", "yaw": -25, "pitch": -1 }
+      ]
+    },
+    {
+      "id": "sport-fond",
+      "name": "Galerie des records",
+      "panorama": "/panoramas/sport-fond.webp",
+      "plan": { "x": 21, "y": 42 },
+      "links": [{ "to": "sport-milieu" }, { "to": "ville-entree" }],
+      "markers": [
+        { "item": "saut-9-metres", "yaw": -120, "pitch": -1 },
+        { "item": "utmb-sous-15h", "yaw": -70, "pitch": -1 },
+        { "item": "cent-metres-9-50", "yaw": -20, "pitch": -1 },
+        { "item": "nba-100-points", "yaw": 110, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "phelps-pekin", "yaw": -176, "pitch": 0 },
+        { "item": "jo-paris-2024", "yaw": 164, "pitch": 0 },
+        { "item": "duplantis-perche", "yaw": -162, "pitch": 0 },
+        { "item": "marathon-sous-2h", "yaw": -146, "pitch": 0 },
+        { "item": "cr7-1000-buts", "yaw": -141, "pitch": -1 },
+        { "item": "grand-chelem-25", "yaw": 157, "pitch": 0 },
+        { "item": "curry-trois-points", "yaw": -167, "pitch": 0 },
+        { "item": "mayer-decathlon", "yaw": -165, "pitch": 0 }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "phelps-pekin",
+      "source": "reel",
+      "year": 2008,
+      "title": "Michael Phelps et ses 8 titres à Pékin",
+      "authors": "Michael Phelps (natation, États-Unis)",
+      "summary": "Aux Jeux olympiques de Pékin, Michael Phelps remporte 8 médailles d'or en 8 courses, dont 7 avec un record du monde. Il bat le record de 7 titres en une seule édition, détenu par Mark Spitz depuis 1972.",
+      "anecdote": "Sa victoire au 100 m papillon s'est jouée à un centième de seconde.",
+      "image": "/images/sport/phelps-pekin.webp"
+    },
+    {
+      "id": "curry-trois-points",
+      "source": "reel",
+      "year": 2016,
+      "title": "Stephen Curry et le record de paniers à 3 points",
+      "authors": "Stephen Curry (Golden State Warriors, NBA)",
+      "summary": "Lors de la saison 2015-2016, Stephen Curry réussit 402 tirs à 3 points, pulvérisant son propre record de 286. Il change la façon de jouer au basket : le tir de loin devient une arme centrale.",
+      "anecdote": "La même saison, il devient le premier joueur élu meilleur joueur (MVP) à l'unanimité dans l'histoire de la NBA.",
+      "image": "/images/sport/curry-trois-points.webp"
+    },
+    {
+      "id": "mayer-decathlon",
+      "source": "reel",
+      "year": 2018,
+      "title": "Kevin Mayer et ses 9 126 points au décathlon",
+      "authors": "Kevin Mayer (athlétisme, France)",
+      "summary": "Le 16 septembre 2018 à Talence, Kevin Mayer bat le record du monde du décathlon avec 9 126 points, en dix épreuves réparties sur deux jours.",
+      "anecdote": "Il dépasse de 81 points l'ancien record de l'Américain Ashton Eaton, et devient le premier à franchir la barre des 9 100 points.",
+      "image": "/images/sport/mayer-decathlon.webp"
+    },
+    {
+      "id": "jo-paris-2024",
+      "source": "reel",
+      "year": 2024,
+      "title": "Les Jeux olympiques de Paris 2024",
+      "authors": "Comité d'organisation de Paris 2024",
+      "summary": "Cent ans après les Jeux de 1924, Paris accueille les Jeux olympiques et paralympiques. Pour la première fois, la cérémonie d'ouverture se déroule hors d'un stade : les délégations défilent en bateau sur la Seine.",
+      "anecdote": "Le nageur Léon Marchand y remporte quatre médailles d'or individuelles.",
+      "image": "/images/sport/jo-paris-2024.webp"
+    },
+    {
+      "id": "duplantis-perche",
+      "source": "reel",
+      "year": 2026,
+      "title": "Mondo Duplantis franchit 6,31 m à la perche",
+      "authors": "Armand « Mondo » Duplantis (athlétisme, Suède)",
+      "summary": "Le 12 mars 2026, Mondo Duplantis franchit 6,31 m et améliore une nouvelle fois le record du monde du saut à la perche, qu'il fait progresser centimètre par centimètre depuis 2020.",
+      "anecdote": "Son premier record du monde, en 2020, était à 6,17 m.",
+      "image": "/images/sport/duplantis-perche.webp"
+    },
+    {
+      "id": "marathon-sous-2h",
+      "source": "reel",
+      "year": 2026,
+      "title": "Sabastian Sawe court le marathon en moins de 2 heures",
+      "authors": "Sabastian Sawe (athlétisme, Kenya)",
+      "summary": "Le 26 avril 2026, au marathon de Londres, le Kényan Sabastian Sawe passe sous la barre mythique des deux heures, en course officielle.",
+      "anecdote": "En 2019 à Vienne, Eliud Kipchoge était déjà passé sous les 2 heures (1 h 59 min 40 s), mais lors d'une course organisée sur mesure, non homologuée comme record.",
+      "image": "/images/sport/marathon-sous-2h.webp"
+    },
+    {
+      "id": "cr7-1000-buts",
+      "source": "fiction",
+      "year": 2027,
+      "title": "Les 1 000 buts de Cristiano Ronaldo",
+      "authors": "Cristiano Ronaldo (football, Portugal)",
+      "summary": "Cristiano Ronaldo marque le 1 000e but officiel de sa carrière, un total jamais atteint dans le football professionnel moderne.",
+      "anecdote": "Mille buts en vingt-cinq ans de carrière, c'est en moyenne un but tous les neuf jours, sans interruption, depuis 2002.",
+      "image": "/images/sport/cr7-1000-buts.webp"
+    },
+    {
+      "id": "grand-chelem-25",
+      "source": "fiction",
+      "year": 2028,
+      "title": "Le 25e titre du Grand Chelem",
+      "authors": "Circuit professionnel de tennis",
+      "summary": "Pour la première fois, un joueur de tennis remporte 25 tournois du Grand Chelem, dépassant le record de 24 titres.",
+      "anecdote": "La balle de match a été rejouée trois fois à l'arbitrage vidéo avant que le public puisse célébrer.",
+      "image": "/images/sport/grand-chelem-25.webp"
+    },
+    {
+      "id": "saut-9-metres",
+      "source": "fiction",
+      "year": 2032,
+      "title": "Le premier saut en longueur à 9 mètres",
+      "authors": "Championnats du monde d'athlétisme",
+      "summary": "Un athlète franchit 9 mètres au saut en longueur, une limite que l'on croyait hors de portée depuis le record de 8,95 m établi en 1991.",
+      "anecdote": "Le bac à sable avait été rallongé un an plus tôt, « au cas où ».",
+      "image": "/images/sport/saut-9-metres.webp"
+    },
+    {
+      "id": "utmb-sous-15h",
+      "source": "fiction",
+      "year": 2034,
+      "title": "L'UTMB bouclé en moins de 15 heures",
+      "authors": "Ultra-Trail du Mont-Blanc (Chamonix)",
+      "summary": "Le tour du Mont-Blanc en course, environ 170 km et 10 000 m de dénivelé, est bouclé en moins de 15 heures, plus de quatre heures plus vite que les meilleurs temps des années 2020.",
+      "anecdote": "Il a franchi la ligne d'arrivée à Chamonix avant que l'équipe de chronométrage n'ait fini son petit-déjeuner.",
+      "image": "/images/sport/utmb-sous-15h.webp"
+    },
+    {
+      "id": "cent-metres-9-50",
+      "source": "fiction",
+      "year": 2036,
+      "title": "Le 100 mètres sous les 9,50 secondes",
+      "authors": "Championnats du monde d'athlétisme",
+      "summary": "Le record du monde du 100 mètres passe sous la barre des 9,50 secondes, près d'un dixième plus vite que les 9,58 s d'Usain Bolt en 2009.",
+      "anecdote": "Son temps de réaction au départ était si court que les juges ont vérifié trois fois qu'il n'y avait pas faux départ.",
+      "image": "/images/sport/cent-metres-9-50.webp"
+    },
+    {
+      "id": "nba-100-points",
+      "source": "fiction",
+      "year": 2040,
+      "title": "Plus de 100 points en un match NBA",
+      "authors": "NBA",
+      "summary": "Un joueur dépasse les 100 points en un seul match de NBA, et bat enfin le record légendaire de Wilt Chamberlain.",
+      "anecdote": "Le record précédent, 100 points, tenait depuis le 2 mars 1962.",
+      "image": "/images/sport/nba-100-points.webp"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from . import anchors as A
 from . import materials as M
 from .builder import MeshBuilder, cylinder_mesh
 
@@ -216,6 +217,8 @@ def slot_machine(rb, f, u):
     obj = bpy.data.objects.new(light.name, light)
     obj.location = f(u, 0.75, 1.85)
     rb.col.objects.link(obj)
+    front, inward = f(u, 0.75, 0), f(u, 1.75, 0) - f(u, 0.75, 0)
+    rb.anchor(A.add(rb.col, 'slot', None, front, A.yaw_of((inward.x, inward.y))))
 
 
 def hall_prepare(rb):

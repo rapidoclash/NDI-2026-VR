@@ -1,0 +1,83 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "espace",
+  "kind": "theme",
+  "name": "Espace",
+  "tagline": "Habiter au-delà du ciel",
+  "color": "#3f6f9f",
+  "entryNode": "espace-entree",
+  "nodes": [
+    {
+      "id": "espace-entree",
+      "name": "Entrée de la salle Espace",
+      "panorama": "/panoramas/espace-entree.webp",
+      "plan": { "x": 42, "y": 79 },
+      "links": [{ "to": "ia-fond" }, { "to": "espace-fond" }],
+      "markers": [
+        { "item": "telescope-kepler", "yaw": -165, "pitch": -1 },
+        { "item": "spacex-reutilisable", "yaw": 15, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "cryosommeil", "yaw": -73, "pitch": 0 },
+        { "item": "voyages-mars", "yaw": -42, "pitch": 0 }
+      ]
+    },
+    {
+      "id": "espace-fond",
+      "name": "Observatoire",
+      "panorama": "/panoramas/espace-fond.webp",
+      "plan": { "x": 29, "y": 71 },
+      "links": [{ "to": "espace-entree" }, { "to": "sport-entree" }],
+      "markers": [
+        { "item": "cryosommeil", "yaw": -135, "pitch": -1 },
+        { "item": "voyages-mars", "yaw": 45, "pitch": -1 }
+      ],
+      "visible": [
+        { "item": "telescope-kepler", "yaw": 136, "pitch": 0 },
+        { "item": "spacex-reutilisable", "yaw": 105, "pitch": 0 }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "telescope-kepler",
+      "source": "reel",
+      "year": 2009,
+      "title": "Le télescope Kepler part chasser les exoplanètes",
+      "authors": "NASA",
+      "summary": "Lancé en mars 2009, Kepler fixe une même région du ciel et guette les minuscules baisses de lumière des étoiles quand une planète passe devant elles. Il révèle que les planètes sont partout dans notre galaxie.",
+      "anecdote": "Il surveillait environ 150 000 étoiles à la fois et a confirmé plus de 2 600 exoplanètes avant de s'éteindre, à court de carburant, en 2018.",
+      "image": "/images/espace/telescope-kepler.webp"
+    },
+    {
+      "id": "spacex-reutilisable",
+      "source": "reel",
+      "year": 2015,
+      "title": "SpaceX et les fusées réutilisables",
+      "authors": "SpaceX (fondée par Elon Musk en 2002)",
+      "summary": "En 2012, SpaceX devient la première entreprise privée à envoyer un vaisseau s'amarrer à la Station spatiale internationale. Le 21 décembre 2015, le premier étage d'une fusée Falcon 9 revient se poser à la verticale après un lancement en orbite : la réutilisation fait chuter le coût de l'accès à l'espace.",
+      "anecdote": "Les trois premiers lancements de sa fusée Falcon 1 ont échoué ; le quatrième, en 2008, a sauvé l'entreprise.",
+      "image": "/images/espace/spacex-reutilisable.webp"
+    },
+    {
+      "id": "cryosommeil",
+      "source": "fiction",
+      "year": 2041,
+      "title": "Le cryosommeil",
+      "authors": "Agences spatiales et hôpitaux partenaires",
+      "summary": "Une hibernation médicale qui ralentit fortement le corps pendant plusieurs semaines. Elle protège les astronautes durant les longs voyages et réduit les vivres à emporter.",
+      "anecdote": "Les volontaires des premiers essais se plaignaient surtout d'une chose au réveil : une faim de loup.",
+      "image": "/images/espace/cryosommeil.webp"
+    },
+    {
+      "id": "voyages-mars",
+      "source": "fiction",
+      "year": 2045,
+      "title": "Les premiers voyages commerciaux vers Mars",
+      "authors": "Compagnies spatiales privées associées aux agences internationales",
+      "summary": "Des vaisseaux réguliers emmènent des passagers civils vers Mars : six mois de voyage, une escale en orbite, puis la découverte de la planète rouge.",
+      "anecdote": "Le premier billet aller-retour coûtait le prix d'une maison, et le retour ne pouvait partir que deux ans plus tard.",
+      "image": "/images/espace/voyages-mars.webp"
+    }
+  ]
+}

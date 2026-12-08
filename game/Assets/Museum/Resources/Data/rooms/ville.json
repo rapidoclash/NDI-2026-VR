@@ -1,0 +1,64 @@
+{
+  "$schema": "../room.schema.json",
+  "id": "ville",
+  "kind": "theme",
+  "name": "Ville",
+  "tagline": "Lusail, une ville sortie du désert",
+  "color": "#5f7f6a",
+  "entryNode": "ville-entree",
+  "nodes": [
+    {
+      "id": "ville-entree",
+      "name": "Entrée de la salle Ville",
+      "panorama": "/panoramas/ville-entree.webp",
+      "plan": { "x": 29, "y": 29 },
+      "links": [{ "to": "sport-fond" }, { "to": "ville-fond" }],
+      "markers": [{ "item": "lusail-2006", "yaw": -45, "pitch": -1 }, { "item": "lusail-2026", "yaw": 135, "pitch": -3 }],
+      "visible": [{ "item": "lusail-2046", "yaw": 50, "pitch": 0 }]
+    },
+    {
+      "id": "ville-fond",
+      "name": "Balcon sur Lusail",
+      "panorama": "/panoramas/ville-fond.webp",
+      "plan": { "x": 42, "y": 21 },
+      "links": [{ "to": "ville-entree" }, { "to": "hall" }],
+      "markers": [{ "item": "lusail-2046", "yaw": 20, "pitch": -1 }],
+      "visible": [
+        { "item": "lusail-2006", "yaw": -107, "pitch": 0 },
+        { "item": "lusail-2026", "yaw": -138, "pitch": 0 }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "lusail-2006",
+      "source": "reel",
+      "year": 2006,
+      "title": "Lusail en 2006 : le projet d'une ville nouvelle",
+      "authors": "Qatari Diar (État du Qatar)",
+      "summary": "Au milieu des années 2000, le Qatar lance le projet de Lusail, une ville nouvelle sur une bande côtière presque vide au nord de Doha. Il n'y a encore que du sable, la mer et des plans.",
+      "anecdote": "Sur les vues aériennes de l'époque, on ne distingue que des pistes de chantier dans le désert.",
+      "image": "/images/ville/lusail-2006.webp"
+    },
+    {
+      "id": "lusail-2026",
+      "source": "reel",
+      "year": 2026,
+      "title": "Lusail en 2026 : une ville sortie du désert",
+      "authors": "Ville de Lusail (Qatar)",
+      "summary": "Vingt ans plus tard, Lusail compte des tours, une marina, des quartiers d'habitation, un tramway et un grand stade. C'est là que s'est jouée la finale de la Coupe du monde de football 2022.",
+      "anecdote": "Cette finale Argentine-France s'est terminée à 3-3, et l'Argentine l'a emporté aux tirs au but.",
+      "image": "/images/ville/lusail-2026.webp"
+    },
+    {
+      "id": "lusail-2046",
+      "source": "fiction",
+      "year": 2046,
+      "title": "Lusail en 2046 : la ville qui se rafraîchit seule",
+      "authors": "Ville de Lusail et ses habitants",
+      "summary": "Ombrières solaires, rues plantées, bâtiments qui captent l'humidité de l'air : Lusail est devenue une ville qui produit son énergie et reste vivable malgré la chaleur du Golfe.",
+      "anecdote": "En plein été, la température des rues ombragées est plus basse de huit degrés qu'en 2026.",
+      "image": "/images/ville/lusail-2046.webp"
+    }
+  ]
+}

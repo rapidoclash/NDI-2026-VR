@@ -14,6 +14,7 @@ from mathutils import Vector
 from .builder import (Frame, MeshBuilder, clipped_barrel, cylinder_mesh,
                       fluted_profile, hex_to_linear, line_intersection)
 from .layout import EYE, HALF_WALL
+from . import anchors as A
 from . import materials as M
 
 PIL_W = 0.66
@@ -56,6 +57,9 @@ class RoomBuilder:
         self.reserved = {w: [] for w in room.walls}   # (u0, u1) kept free by the theme
         self.openings = []              # extra wall openings (wall, u, width, sill, spring)
         self.light_color = theme.get('light', (1.0, 0.80, 0.60))
+        self.anchor_objects = []        # empties found by the game (anchors.py)
+        self.anchors = []               # their world position and yaw, after build()
+        self.skipped = []               # items of the data with no room for a plinth
 
     # --------------------------------------------------------------- helpers
     def mb(self, mat):
@@ -524,10 +528,18 @@ class RoomBuilder:
                 wall = self.ray_to_wall(cam.local, d)
                 dist = min(2.6, wall - 1.1)
                 if dist < 1.2:
+                    self.skipped.append(item)
+                    print(f'[museum] item {item}: no room for a plinth')
                     continue
                 x, y = cam.local[0] + d[0] * dist, cam.local[1] + d[1] * dist
                 height = max(0.8, min(1.2, EYE + math.tan(math.radians(pitch)) * dist - 0.45))
                 self.plinth(x, y, 0.62, height, facing=(-d[0], -d[1]))
+                top = self.plinths[-1][2]
+                self.anchor(A.add(self.col, 'item', item, (x, y, top), A.yaw_of((-d[0], -d[1]))))
+
+    def anchor(self, obj):
+        self.anchor_objects.append(obj)
+        return obj
 
     # ----------------------------------------------------------------- lights
     def track_lights(self):
@@ -622,6 +634,7 @@ class RoomBuilder:
             obj.rotation_euler = (math.pi / 2, 0, 0)
             obj['node_id'] = cam.node
             scene_col.objects.link(obj)
+            self.anchor(A.add(self.col, 'node', cam.node, (cam.world[0], cam.world[1], 0.0), 0.0))
 
     def preview_camera(self, scene_col):
         r = self.r
@@ -675,3 +688,5 @@ class RoomBuilder:
             obj.hide_set(True)
         self.cameras(scene_col)
         self.preview_camera(scene_col)
+        bpy.context.view_layer.update()
+        self.anchors = [A.record(o, self.r.id) for o in self.anchor_objects]

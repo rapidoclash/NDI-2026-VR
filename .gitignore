@@ -31,3 +31,6 @@ dist-ssr
 # Config locale Claude Code
 .claude/
 coverage/
+
+# Plan execution scratch
+.superpowers/
