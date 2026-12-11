@@ -5,9 +5,11 @@ using Museum.Data;
 using Museum.Plan;
 using Museum.Player;
 using Museum.Sheets;
+using Museum.Slot;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using TMPro;
 using UnityEngine;
 using Unity.XR.CoreUtils;
 using UnityEngine.EventSystems;
@@ -15,6 +17,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
@@ -91,6 +94,7 @@ namespace Museum.Editor
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var go = filter.gameObject;
+                    if (IsLever(go.transform)) continue;   // moves: no mesh collider, not static (AddSlotMachine)
                     if (go.GetComponent<MeshCollider>() == null)
                         go.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
                     if (go.name.EndsWith("_sol"))
@@ -127,7 +131,8 @@ namespace Museum.Editor
             interactor.Panel = SheetPanel.Create(fonts);
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
             var mode = AddPlayers(content, interactor);
-            AddPlan(mode, interactor, fonts);
+            var travel = AddPlan(mode, interactor, fonts);
+            AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -187,7 +192,7 @@ namespace Museum.Editor
         /// The museum plan: travel between nodes (with a fade on each player's camera), the UI event
         /// system, and the PC presenter on the Plan key. The panel itself is built at run time from the data.
         /// </summary>
-        static void AddPlan(PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
+        static NodeTravel AddPlan(PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
         {
             var travel = new GameObject("Travel").AddComponent<NodeTravel>();
             travel.Pc = mode.Pc;
@@ -215,6 +220,111 @@ namespace Museum.Editor
             wrist.Exhibits = interactor;
             wrist.Head = mode.XrEye.transform;
             wrist.LeftHand = mode.XrSheetHand;
+            return travel;
+        }
+
+        const string LeverName = "slot_lever";
+
+        static bool IsLever(Transform t) => t.GetComponentsInParent<Transform>(true).Any(p => p.name == LeverName);
+
+        /// <summary>
+        /// The hall's slot machine, placed from the slot anchors: the lever (grabbable, own layer, lit by probes),
+        /// one empty per reel anchor (the drums are built at run time from the data), the message line, the PC
+        /// hint and a light probe group around the machine. Nothing when the export has no slot anchor.
+        /// </summary>
+        static void AddSlotMachine(MuseumContent content, AnchorsFile anchors, NodeTravel travel, PlayerMode mode,
+                                   ExhibitInteractor interactor, SheetFonts fonts)
+        {
+            var slotAnchor = anchors.Rooms.Values.SelectMany(r => r.Anchors).FirstOrDefault(a => a.Kind == "slot" && a.Id == null);
+            if (slotAnchor == null) return;
+            ReelFaces.From(content);   // a museum with no themed room refuses the build here, not at run time
+            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+            Transform Find(string name) => all.SingleOrDefault(t => t.name == name)
+                                           ?? throw new MuseumDataException($"slot machine: no \"{name}\" in the scene");
+
+            var slot = Find("slot");
+            var facing = Coordinates.YawDirection(slotAnchor.Yaw);
+            var hall = slot.GetComponentInParent<RoomGeometry>().transform;
+            var machine = new GameObject("SlotMachine").AddComponent<SlotMachine>();
+            machine.transform.SetParent(hall, false);
+            machine.Travel = travel;
+            machine.Pc = mode.Pc;
+            machine.Exhibits = interactor;
+            machine.Fonts = fonts;
+            machine.Slot = slot;
+            machine.Facing = facing;
+            machine.LeverAnchor = Find("slot:lever");
+            machine.Lever = Find(LeverName);
+            machine.LeverGrab = SetUpLever(machine.Lever, Find("slot_lever_ball"));
+            machine.Reels = new Transform[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var reel = new GameObject($"Reel {i}").transform;
+                reel.SetParent(Find($"slot:reel-{i}"), false);
+                machine.Reels[i] = reel;
+            }
+            var drum = Generated("SlotDrum.mat", "Universal Render Pipeline/Lit");
+            drum.SetFloat("_Smoothness", 0.35f);
+            machine.DrumMaterial = drum;
+
+            var message = new GameObject("SlotMessage", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            message.transform.SetParent(machine.transform, false);
+            message.transform.SetPositionAndRotation(
+                machine.Reels[1].position + facing * MessageForward + Vector3.down * MessageDrop,
+                Quaternion.LookRotation(-facing, Vector3.up));
+            message.rectTransform.sizeDelta = new Vector2(0.6f, 0.06f);
+            message.font = fonts.Bold;
+            message.color = new Color32(0xff, 0xbf, 0x33, 0xff);
+            message.alignment = TextAlignmentOptions.Center;
+            message.textWrappingMode = TextWrappingModes.NoWrap;
+            message.enableAutoSizing = true;
+            message.fontSizeMin = 0.05f;
+            message.fontSizeMax = 0.35f;
+            message.text = SlotGame.Rest;
+            machine.Message = message;
+            machine.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold, SlotMachine.HintText);
+
+            var probes = new GameObject("SlotProbes").AddComponent<LightProbeGroup>();
+            probes.transform.SetParent(machine.transform, false);
+            probes.transform.SetPositionAndRotation(slot.position, Quaternion.identity);
+            var right = Vector3.Cross(Vector3.up, facing);
+            probes.probePositions = (from side in new[] { -0.7f, 0f, 0.7f }
+                                     from height in new[] { 0.9f, 1.35f, 1.9f }
+                                     from forward in new[] { 0f, 0.5f }
+                                     select right * side + Vector3.up * height + facing * forward).ToArray();
+        }
+
+        /// <summary>In front of the middle reel and below it: the message line on the cabinet's face.</summary>
+        const float MessageForward = 0.17f, MessageDrop = 0.22f;
+
+        /// <summary>Lever on its own layer, probe-lit, with a sphere on the ball and a capsule along the rod; grabbable.</summary>
+        static XRSimpleInteractable SetUpLever(Transform lever, Transform ball)
+        {
+            var layer = ProjectTags.EnsureLayer(SlotMachine.LeverLayer);
+            for (var other = 0; other < 32; other++) Physics.IgnoreLayerCollision(layer, other);   // saved in the physics settings
+            foreach (var t in lever.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.layer = layer;
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+            }
+            foreach (var r in lever.GetComponentsInChildren<Renderer>(true))
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+            var ballCentre = ball.GetComponentInChildren<Renderer>(true).bounds.center;
+            var sphere = ball.gameObject.AddComponent<SphereCollider>();
+            sphere.center = ball.InverseTransformPoint(ballCentre);
+            sphere.radius = 0.07f;
+            var rod = new GameObject("Rod").transform;
+            rod.SetParent(lever, false);
+            rod.gameObject.layer = layer;
+            rod.SetPositionAndRotation((lever.position + ballCentre) / 2f,
+                Quaternion.FromToRotation(Vector3.up, ballCentre - lever.position));
+            var capsule = rod.gameObject.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = 0.03f;
+            capsule.height = Vector3.Distance(lever.position, ballCentre);
+            var grab = lever.gameObject.AddComponent<XRSimpleInteractable>();
+            grab.selectMode = InteractableSelectMode.Single;
+            return grab;
         }
 
         /// <summary>Bakes the room lights into lightmaps (all lights are Baked: no realtime light cost on Quest).</summary>

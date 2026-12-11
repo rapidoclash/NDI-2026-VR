@@ -3,6 +3,7 @@ using System.Linq;
 using Museum.Data;
 using Museum.Plan;
 using Museum.Sheets;
+using Museum.Slot;
 using Museum.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -53,6 +54,7 @@ namespace Museum.Editor
                 }
                 count += CaptureSheets(camera, target, content, Path.Combine(folder, "sheets"));
                 count += CapturePlan(camera, target, content, folder);
+                count += CaptureSlot(camera, target, folder);
             }
             finally
             {
@@ -130,6 +132,38 @@ namespace Museum.Editor
             }
             panel.Hide();
             return count;
+        }
+
+        /// <summary>The slot machine alone: from where the player plays, and close on the reels.</summary>
+        public static void CaptureSlotOnly()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
+            Directory.CreateDirectory(folder);
+            var camera = new GameObject("CaptureCamera").AddComponent<Camera>();
+            camera.fieldOfView = 70;
+            camera.nearClipPlane = 0.05f;
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            try { CaptureSlot(camera, target, folder); }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+                target.Release();
+            }
+        }
+
+        static int CaptureSlot(Camera camera, RenderTexture target, string folder)
+        {
+            var machine = Object.FindObjectsByType<SlotMachine>(FindObjectsInactive.Include).SingleOrDefault();
+            if (machine == null) return 0;
+            machine.Build();
+            var reel = machine.Reels[1].position;
+            var spot = machine.PlaySpot;
+            var eye = spot.position + Vector3.up * Eye;
+            Shoot(camera, target, eye, reel - eye, Path.Combine(folder, "slot.png"));
+            var close = reel + machine.Facing * 0.9f;
+            Shoot(camera, target, close, reel - close, Path.Combine(folder, "slot-reels.png"));
+            return 2;
         }
 
         static void Shoot(Camera camera, RenderTexture target, Vector3 eye, Vector3 direction, string file)
