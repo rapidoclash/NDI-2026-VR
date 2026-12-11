@@ -181,7 +181,7 @@ def export_rooms(builders, only, texel_per_m):
 def export(only=frozenset(), texel_per_m=256):
     scene = bm.reset_scene()
     bm.setup_world(scene)
-    _, builders = bm.build(scene)
+    _, builders = bm.build(scene, game=True)
     rooms = export_rooms(builders, set(only), texel_per_m)
     export_content()
     items = sum(1 for r in rooms.values() for a in r['anchors'] if a['kind'] == 'item')

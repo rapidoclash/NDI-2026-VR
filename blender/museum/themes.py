@@ -163,6 +163,47 @@ def _wall_matrix(f, u, v, z, spin=0.0):
             @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Rotation(spin, 4, 'Z'))
 
 
+# Drum envelope of the game's reels (Unity builds the drums): centre at (v, z) in the wall frame.
+REEL_V, REEL_Z = 0.34, 1.35
+# Recess behind each window: half width, back, front, bottom, top (the drum is 0.15 wide, radius 0.15).
+RECESS = (0.085, 0.15, 0.5, 1.185, 1.515)
+
+
+def _reel_box_open(f, body, chrome, recess, u, w):
+    """Game build: reel box with a dark recess behind each window, chrome frame with three openings."""
+    half, back, front, bottom, top = RECESS
+    f.box(body, u - w, u + w, 0.0, back, 1.08, 1.62)              # back block
+    f.box(body, u - w, u + w, back, front, 1.08, bottom)          # below the recesses
+    f.box(body, u - w, u + w, back, front, top, 1.62)             # above
+    edges = [u - w] + [x for k in (-1, 0, 1) for x in (u + k * 0.2 - half, u + k * 0.2 + half)] + [u + w]
+    for a, b in zip(edges[0::2], edges[1::2]):                    # columns between the recesses
+        f.box(body, a, b, back, front, bottom, top)
+    lining = 0.005
+    for k in (-1, 0, 1):
+        c = u + k * 0.2
+        f.box(recess, c - half, c + half, back, back + lining, bottom, top)
+        f.box(recess, c - half, c + half, back, front, bottom, bottom + lining)
+        f.box(recess, c - half, c + half, back, front, top - lining, top)
+        f.box(recess, c - half, c - half + lining, back, front, bottom, top)
+        f.box(recess, c + half - lining, c + half, back, front, bottom, top)
+    # Chrome frame: bars above and below the windows, mullions between them
+    f.box(chrome, u - w + 0.03, u + w - 0.03, 0.5, 0.52, 1.18, 1.22)
+    f.box(chrome, u - w + 0.03, u + w - 0.03, 0.5, 0.52, 1.48, 1.52)
+    bars = [u - w + 0.03] + [x for k in (-1, 0, 1) for x in (u + k * 0.2 - half, u + k * 0.2 + half)] + [u + w - 0.03]
+    for a, b in zip(bars[0::2], bars[1::2]):
+        f.box(chrome, a, b, 0.5, 0.52, 1.22, 1.48)
+
+
+def _lever_objects(rb, lever, ball, pivot):
+    """Game build: the lever as `slot_lever` (origin at the hinge) with its ball `slot_lever_ball`."""
+    obj = lever.to_object('slot_lever', rb.t['chrome'], rb.col)
+    knob = ball.to_object('slot_lever_ball', rb.t['slot_ball'], rb.col)
+    for o in (obj, knob):
+        o.data.transform(Matrix.Translation(-pivot))
+    obj.location = pivot
+    knob.parent = obj
+
+
 def slot_machine(rb, f, u):
     """Slot machine standing against a wall, at u along it."""
     t = rb.t
@@ -173,16 +214,20 @@ def slot_machine(rb, f, u):
     f.box(body, u - w, u + w, 0.0, 0.62, 0.0, 0.95)
     deck = [(0.0, 0.95), (0.70, 0.95), (0.50, 1.08), (0.0, 1.08)]   # (v, z) slanted profile
     body.prism(deck, lambda v, z, a: f(a, v, z), u - w, u + w)
-    f.box(body, u - w, u + w, 0.0, 0.5, 1.08, 1.62)
+    if rb.game:
+        _reel_box_open(f, body, chrome, rb.mb(t['slot_recess']), u, w)
+    else:
+        f.box(body, u - w, u + w, 0.0, 0.5, 1.08, 1.62)
     f.box(chrome, u - w - 0.02, u + w + 0.02, 0.0, 0.52, 1.62, 1.65)
     f.box(body, u - w - 0.03, u + w + 0.03, 0.0, 0.42, 1.65, 2.05)
     f.box(marquee, u - w + 0.03, u + w - 0.03, 0.42, 0.425, 1.70, 2.00)
-    # Three reels behind a chrome frame
-    f.box(chrome, u - w + 0.03, u + w - 0.03, 0.5, 0.52, 1.18, 1.52)
-    for k in (-1, 0, 1):
-        c = u + k * 0.2
-        f.box(screen, c - 0.085, c + 0.085, 0.52, 0.525, 1.22, 1.48)
-        _text(rb, '7', 0.22, t['slot_red'], _wall_matrix(f, c, 0.527, 1.35), 0.004)
+    # Three reels behind a chrome frame (the game turns real drums in open windows)
+    if not rb.game:
+        f.box(chrome, u - w + 0.03, u + w - 0.03, 0.5, 0.52, 1.18, 1.52)
+        for k in (-1, 0, 1):
+            c = u + k * 0.2
+            f.box(screen, c - 0.085, c + 0.085, 0.52, 0.525, 1.22, 1.48)
+            _text(rb, '7', 0.22, t['slot_red'], _wall_matrix(f, c, 0.527, 1.35), 0.004)
     _text(rb, 'JACKPOT', 0.14, t['slot_seven'], _wall_matrix(f, u, 0.428, 1.85), 0.006)
     # Chasing bulbs around the marquee
     bulbs = rb.mb(t['slot_bulb'])
@@ -199,9 +244,12 @@ def slot_machine(rb, f, u):
     f.box(chrome, u - 0.25, u + 0.25, 0.62, 0.64, 0.34, 0.45)
     pivot = f(u + w + 0.03, 0.3, 1.25)
     top = f(u + w + 0.09, 0.36, 1.75)
-    cylinder_mesh(chrome, 0.05, pivot, (f.dir.x, f.dir.y, 0), 0.08, 16)
-    cylinder_mesh(chrome, 0.015, (pivot + top) / 2, top - pivot, (top - pivot).length, 10)
-    rb.mb(t['slot_ball']).sphere(top, 0.045, 2)
+    lever, ball = (MeshBuilder(), MeshBuilder()) if rb.game else (chrome, rb.mb(t['slot_ball']))
+    cylinder_mesh(lever, 0.05, pivot, (f.dir.x, f.dir.y, 0), 0.08, 16)
+    cylinder_mesh(lever, 0.015, (pivot + top) / 2, top - pivot, (top - pivot).length, 10)
+    ball.sphere(top, 0.045, 2)
+    if rb.game:
+        _lever_objects(rb, lever, ball, pivot)
     # Stool
     sp = f(u, 1.15, 0)
     cylinder_mesh(chrome, 0.025, (sp.x, sp.y, 0.33), (0, 0, 1), 0.62, 12)
@@ -218,7 +266,14 @@ def slot_machine(rb, f, u):
     obj.location = f(u, 0.75, 1.85)
     rb.col.objects.link(obj)
     front, inward = f(u, 0.75, 0), f(u, 1.75, 0) - f(u, 0.75, 0)
-    rb.anchor(A.add(rb.col, 'slot', None, front, A.yaw_of((inward.x, inward.y))))
+    yaw = A.yaw_of((inward.x, inward.y))
+    rb.anchor(A.add(rb.col, 'slot', None, front, yaw))
+    if rb.game:
+        rb.anchor(A.add(rb.col, 'slot', 'lever', pivot, yaw))
+        right = Vector((-inward.y, inward.x))     # right of a player facing the machine
+        centres = sorted((f(u + k * 0.2, REEL_V, REEL_Z) for k in (-1, 0, 1)), key=lambda p: p.to_2d().dot(right))
+        for k, c in enumerate(centres):
+            rb.anchor(A.add(rb.col, 'slot', f'reel-{k}', c, yaw))
 
 
 def hall_prepare(rb):
@@ -629,6 +684,7 @@ def make_themes(shared):
         slot_seven=M.simple('Or_sept', (1.0, 0.75, 0.2), 0.2, 1.0, emission=(1.0, 0.65, 0.15), strength=8),
         slot_bulb=M.simple('Ampoules', (1.0, 0.9, 0.6), 0.3, emission=(1.0, 0.85, 0.5), strength=25),
         slot_ball=M.simple('Boule_rouge', (0.6, 0.02, 0.02), 0.15),
+        slot_recess=M.simple('Rouleaux_fond', (0.02, 0.02, 0.02), 0.8),
         slot_buttons=[M.simple(f'Bouton_{n}', c, 0.3, emission=c, strength=5) for n, c in
                       (('rouge', (1.0, 0.1, 0.05)), ('jaune', (1.0, 0.8, 0.1)),
                        ('vert', (0.2, 1.0, 0.3)), ('bleu', (0.2, 0.5, 1.0)))],

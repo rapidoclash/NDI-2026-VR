@@ -1,7 +1,9 @@
 """Named empties marking where the game puts things: exhibits, nodes, the slot machine.
 
 The game export keeps them in the room files; the game finds them by name:
-`item:<item-id>`, `node:<node-id>`, `slot`. Yaw follows the museum data:
+`item:<item-id>`, `node:<node-id>`, `slot`, and in the game build the slot machine's
+moving parts: `slot:lever` (lever hinge), `slot:reel-0` to `slot:reel-2` (drum centres,
+left to right). Yaw follows the museum data:
 degrees, 0 = top of the plan (+Y), growing clockwise (towards +X).
 """
 
