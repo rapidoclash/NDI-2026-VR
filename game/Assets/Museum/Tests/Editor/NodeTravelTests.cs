@@ -52,6 +52,32 @@ namespace Museum.Tests
             Assert.Less(Vector3.Angle(facing, pc.transform.forward), 1f);
         }
 
+        static Pose PoseAt(Vector3 position, Vector3 facing) => new Pose(position, Quaternion.LookRotation(facing, Vector3.up));
+
+        Pose NearHall() => PoseAt(Node("hall").transform.position + new Vector3(1.5f, 0f, 0.5f), new Vector3(1f, 0f, 1f).normalized);
+
+        [Test]
+        public void MoveNowToAPosePutsThePlayerThereFacingItsForward()
+        {
+            var pose = NearHall();
+            travel.MoveNow(pose);
+            Assert.Less(Horizontal(pose.position, pc.transform.position), 0.01f);
+            Assert.Less(Vector3.Angle(pose.forward, pc.transform.forward), 1f);
+        }
+
+        [Test]
+        public void APoseTripIsBusyUntilTheFadeEndsAndRefusesOtherTrips()
+        {
+            var pose = NearHall();
+            Assert.IsTrue(travel.GoTo(pose));
+            Assert.IsTrue(travel.Busy);
+            Assert.IsFalse(travel.GoTo(pose));
+            Assert.IsFalse(travel.GoTo("ia-entree"));
+            for (int i = 0; i < 100 && travel.Busy; i++) travel.Tick(0.05f);
+            Assert.IsFalse(travel.Busy);
+            Assert.Less(Horizontal(pose.position, pc.transform.position), 0.01f);
+        }
+
         [Test]
         public void InTheHallThePlayerFacesTheTopOfThePlan()
         {
