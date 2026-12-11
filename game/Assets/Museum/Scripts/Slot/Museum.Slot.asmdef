@@ -1,0 +1,25 @@
+{
+    "name": "Museum.Slot",
+    "rootNamespace": "Museum.Slot",
+    "references": [
+        "Museum.Data",
+        "Museum.World",
+        "Museum.Sheets",
+        "Museum.Player",
+        "Museum.Plan",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "Unity.XR.CoreUtils",
+        "Unity.XR.Interaction.Toolkit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
