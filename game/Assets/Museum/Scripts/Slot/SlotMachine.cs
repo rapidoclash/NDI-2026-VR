@@ -6,6 +6,9 @@ using Museum.Player;
 using Museum.Sheets;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Museum.Slot
@@ -41,9 +44,40 @@ namespace Museum.Slot
         public Material DrumMaterial;
         public XRSimpleInteractable LeverGrab;
 
+        /// <summary>The player must be this close (horizontally) to the play spot, or <see cref="Play"/> walks them there.</summary>
+        const float NearPlaySpot = 1f;
+        /// <summary>Within this distance of the machine, a running game holds the exhibits (no sheet from the same press).</summary>
+        const float HoldExhibits = 3f;
+
+        enum LeverState { Rest, Down, Back, Held }
+
         IReadOnlyList<Room> faces;
+        IReadOnlyList<Room> themed;
         float[] angles;
         Quaternion reelRest;
+        ReelSpin[] spins;
+        float spinTime;
+        bool spinning;
+        bool approaching;
+        string pendingRoom;
+
+        LeverState lever;
+        float leverTime, backFrom;
+        Vector3 hinge, hingeAxis, restDirection, leverAxisSelf;
+        Quaternion leverRest;
+        IXRSelectInteractor holder;
+
+        /// <summary>The game: room drawn, spin and countdown timing, status text.</summary>
+        public SlotGame Game { get; private set; }
+
+        /// <summary>How far the lever is pulled: 0 at rest, 1 fully down.</summary>
+        public float LeverTravel { get; private set; }
+
+        /// <summary>+1 or -1: the turn about the hinge axis that brings the ball down towards the room.</summary>
+        public float LeverSign { get; private set; }
+
+        /// <summary>PC: the eye aims at the lever this frame.</summary>
+        public bool Aimed { get; private set; }
 
         /// <summary>The rooms on each drum, face by face (themed rooms repeated to at least 8 faces).</summary>
         public IReadOnlyList<Room> Faces => faces;
@@ -66,6 +100,12 @@ namespace Museum.Slot
             Travel.EnsureReady();
             faces = ReelFaces.From(Travel.Content);
 
+            themed = ReelFaces.Themed(Travel.Content);
+            Game = new SlotGame(themed, Travel.GoTo, new System.Random());
+            Game.Started += OnStarted;
+            spins = new ReelSpin[Reels.Length];
+            SetUpLever();
+
             var mesh = DrumMesh.Build(faces.Count);
             var material = new Material(DrumMaterial) { name = "Drum", mainTexture = DrumMesh.Strip(faces) };
             reelRest = Quaternion.LookRotation(Facing, Vector3.up);
@@ -79,6 +119,24 @@ namespace Museum.Slot
                 renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 AddLabels(reel);
             }
+        }
+
+        void SetUpLever()
+        {
+            var sphere = Lever.GetComponentInChildren<SphereCollider>(true);
+            hinge = Lever.position;
+            hingeAxis = Vector3.Cross(Vector3.up, Facing).normalized;   // along the machine's front
+            restDirection = sphere.transform.TransformPoint(sphere.center) - hinge;
+            var turned = Quaternion.AngleAxis(10f, hingeAxis) * restDirection;
+            LeverSign = Vector3.Dot(turned - restDirection, Facing) > 0f ? 1f : -1f;
+            leverRest = Lever.localRotation;
+            leverAxisSelf = Quaternion.Inverse(Lever.rotation) * hingeAxis;
+            if (LeverGrab == null) return;
+            LeverGrab.selectEntered.AddListener(e => { holder = e.interactorObject; lever = LeverState.Held; });
+            LeverGrab.selectExited.AddListener(e =>
+            {
+                if (e.interactorObject == holder) ReleaseLever(LeverTravel);
+            });
         }
 
         void AddLabels(Transform reel)
@@ -116,6 +174,148 @@ namespace Museum.Slot
                 label.fontSize = size;
             }
         }
+
+        void Update() => Tick(Time.deltaTime);
+
+        /// <summary>The active player's eyes.</summary>
+        Vector3 Head => Travel.Head.position;
+
+        bool PcActive => Travel.Xr == null || !Travel.Xr.gameObject.activeInHierarchy;
+
+        bool Locked => Game.Busy || approaching;
+
+        /// <summary>
+        /// The site's <c>slotMachine.play</c>: stops the reels on <paramref name="roomId"/>. False if the room is not on
+        /// the reels, a game or a trip is running. A player far from the machine is first taken to it (with a fade).
+        /// </summary>
+        public bool Play(string roomId)
+        {
+            Build();
+            if (Locked || Travel.Busy || themed.All(r => r.Id != roomId)) return false;
+            if (Flat(Head - PlaySpot.position).magnitude <= NearPlaySpot) return StartGame(roomId, true);
+            if (!Travel.GoTo(PlaySpot)) return false;
+            approaching = true;
+            pendingRoom = roomId;
+            return true;
+        }
+
+        /// <summary>A player's pull (PC press): a room drawn at random. False while locked or while the plan is open.</summary>
+        public bool Pull()
+        {
+            Build();
+            if (Locked || (PcActive && Pc != null && Pc.Frozen)) return false;
+            return StartGame(null, true);
+        }
+
+        /// <summary>XR: the lever let go at <paramref name="travel"/>; past <see cref="LeverDrag.PullThreshold"/> it plays.</summary>
+        public void ReleaseLever(float travel)
+        {
+            Build();
+            holder = null;
+            LeverTravel = travel;
+            if (LeverDrag.Plays(travel) && !Locked) StartGame(null, false);
+            SpringBack();
+        }
+
+        bool StartGame(string roomId, bool animateLever)
+        {
+            if (!Game.Start(roomId, Head)) return false;
+            if (animateLever)
+            {
+                lever = LeverState.Down;
+                leverTime = 0f;
+            }
+            return true;
+        }
+
+        void SpringBack()
+        {
+            lever = LeverState.Back;
+            leverTime = 0f;
+            backFrom = LeverTravel;
+        }
+
+        void OnStarted(Room room)
+        {
+            for (var i = 0; i < Reels.Length; i++)
+                spins[i] = ReelSpin.Plan(angles[i], faces, room.Id, SlotGame.SpinSeconds[i]);
+            spinTime = 0f;
+            spinning = true;
+        }
+
+        /// <summary>One frame of the machine (Update calls it): approach, lever, drums, game, message, input.</summary>
+        public void Tick(float deltaTime)
+        {
+            Build();
+            if (approaching && !Travel.Busy)
+            {
+                approaching = false;
+                StartGame(pendingRoom, true);
+            }
+            TickLever(deltaTime);
+            if (spinning)
+            {
+                spinTime += deltaTime;
+                spinning = false;
+                for (var i = 0; i < Reels.Length; i++)
+                {
+                    SetAngle(i, spins[i].AngleAt(spinTime));
+                    spinning |= !spins[i].Done(spinTime);
+                }
+            }
+            Game.Tick(deltaTime, Head);
+            Message.text = Game.Status;
+
+            Aimed = PcActive && Pc != null && !Pc.Frozen && AimsAtLever();
+            if (Aimed && !Locked && PcPressed()) Pull();
+            if (Hint != null) Hint.SetActive(Aimed && !Locked);
+            if (LeverGrab != null) LeverGrab.enabled = !Locked || lever == LeverState.Held;
+            if (Exhibits != null)
+                Exhibits.Suspend(this, Aimed || (Locked && Flat(Head - Slot.position).magnitude < HoldExhibits));
+        }
+
+        void TickLever(float deltaTime)
+        {
+            leverTime += deltaTime;
+            switch (lever)
+            {
+                case LeverState.Down:
+                    LeverTravel = LeverMotion.Down(leverTime);
+                    if (leverTime >= LeverMotion.DownSeconds) SpringBack();
+                    break;
+                case LeverState.Back:
+                    LeverTravel = backFrom * LeverMotion.Back(leverTime);
+                    if (leverTime >= LeverMotion.BackSeconds) lever = LeverState.Rest;
+                    break;
+                case LeverState.Held:
+                    if (holder != null)
+                        LeverTravel = LeverDrag.Travel(hinge, hingeAxis * LeverSign, restDirection,
+                                                       holder.GetAttachTransform(LeverGrab).position);
+                    break;
+                default:
+                    LeverTravel = 0f;
+                    break;
+            }
+            Lever.localRotation = LeverDrag.Pose(leverRest, leverAxisSelf, LeverTravel, LeverSign);
+        }
+
+        bool AimsAtLever()
+        {
+            var eye = Pc.Eye.transform;
+            return Physics.Raycast(eye.position, eye.forward, out var hit, ExhibitInteractor.PcPickDistance,
+                                   Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                   && hit.transform.IsChildOf(Lever);
+        }
+
+        static bool PcPressed()
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            return (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
+                   (mouse != null && mouse.leftButton.wasPressedThisFrame);
+        }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         /// <summary>Turns drum <paramref name="reel"/> to <paramref name="angle"/> (front surface up as it grows).</summary>
         void SetAngle(int reel, float angle)
