@@ -385,11 +385,12 @@ namespace Museum.Editor
             panel.transform.SetPositionAndRotation(pose.position, pose.rotation);
             var material = Generated("VisitCodePanel.mat", "Universal Render Pipeline/Unlit");
             material.SetColor("_BaseColor", new Color(0.06f, 0.07f, 0.09f));
-            // A board (seen from both sides) on a post down to the floor; no collider: nothing to bump into.
+            // A board (seen from both sides) on a post down to the floor; solid, like every room mesh.
             void Part(string name, PrimitiveType type, Vector3 position, Vector3 scale, float yaw)
             {
                 var part = GameObject.CreatePrimitive(type);
                 Object.DestroyImmediate(part.GetComponent<Collider>());
+                part.AddComponent<MeshCollider>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
                 part.name = name;
                 part.transform.SetParent(panel.transform, false);
                 part.transform.localPosition = position;
