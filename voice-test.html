@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Guide vocal (test) · Musée des Réussites de l'Humanité</title>
+  </head>
+  <body>
+    <main class="voice">
+      <h1>Guide vocal — page de test</h1>
+      <p class="voice__lede">
+        Remplace le casque pendant les essais. Ouvrez le musée dans un autre onglet du même navigateur : cette page reprend
+        son code de visite, et le guide peut vous y déplacer.
+      </p>
+      <form class="voice__connect">
+        <label>Code de visite <input name="code" placeholder="MUSE-XXXX-XXXX" autocomplete="off" /></label>
+        <button type="button" data-new>Nouvelle visite</button>
+        <button type="submit">Connecter</button>
+      </form>
+      <section class="voice__controls" hidden>
+        <button type="button" class="voice__talk" data-talk>Maintenir pour parler (ou Espace)</button>
+        <p class="voice__mic" data-mic hidden>Micro ouvert : parlez, vous pouvez couper le guide.</p>
+        <label><input type="checkbox" data-mute /> Couper le micro</label>
+      </section>
+      <p class="voice__status" aria-live="polite">Déconnecté.</p>
+      <ol class="voice__log" aria-live="polite"></ol>
+    </main>
+    <script type="module" src="/src/voice-test/main.ts"></script>
+  </body>
+</html>

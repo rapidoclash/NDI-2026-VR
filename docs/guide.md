@@ -23,6 +23,13 @@ server/guide-tools.ts ── in-process MCP client ──► server/mcp.ts (same
 - **Rounds**: the model may call tools up to 4 times per answer; the 5th call must answer in text.
 - **No storage**: the server keeps no conversation. The browser keeps the last 40 messages and sends the last 20; the server keeps at most 16,000 characters of them.
 
+## Knowledge base and voice
+
+With `KNOWLEDGE_ENABLED=true` (off by default), each request also gets the validated knowledge of the visitor's room as a
+system message, and the model gets one more tool, `check_with_expert`, run by the server itself (not an MCP tool). While
+it runs, the stream sends `thinking` events (`{ "phrase": "Je vérifie !" }`, then a filler every 8 s); the site's chat
+ignores them. The same guide answers out loud through the voice guide. See [`voice.md`](voice.md).
+
 ## Request and answer
 
 ```http

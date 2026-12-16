@@ -1,0 +1,16 @@
+.admin { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; }
+.admin__lede { color: #555; }
+.admin__login { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1.5rem 0; }
+.admin__login label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.admin__login input { padding: 0.4rem 0.6rem; font: inherit; }
+.admin__tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.admin__tabs button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.admin button { padding: 0.4rem 0.8rem; font: inherit; cursor: pointer; }
+.admin__card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+.admin__card h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.admin__card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; font-size: 0.9rem; }
+.admin__card dt { color: #666; }
+.admin__card dd { margin: 0; overflow-wrap: anywhere; }
+.admin__card textarea { width: 100%; min-height: 5rem; font: inherit; }
+.admin__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.admin__status { color: #8a2c0d; }

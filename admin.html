@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Vérification des réponses · Musée des Réussites de l'Humanité</title>
+  </head>
+  <body>
+    <main class="admin">
+      <h1>Vérification des réponses du guide</h1>
+      <p class="admin__lede">
+        Réponses trouvées par l'expert et confirmées par leurs sources. Le guide ne les réutilise qu'une fois validées ici.
+        Les questions ont été réécrites sans détail personnel.
+      </p>
+      <form class="admin__login">
+        <label>Jeton d'administration <input name="token" type="password" autocomplete="off" required /></label>
+        <label>Votre nom <input name="reviewer" maxlength="60" required /></label>
+        <button type="submit">Se connecter</button>
+      </form>
+      <nav class="admin__tabs" hidden>
+        <button type="button" data-status="pending" aria-pressed="true">À vérifier</button>
+        <button type="button" data-status="validated" aria-pressed="false">Validées</button>
+        <button type="button" data-status="rejected" aria-pressed="false">Refusées</button>
+      </nav>
+      <p class="admin__status" aria-live="polite"></p>
+      <section class="admin__list"></section>
+    </main>
+    <script type="module" src="/src/admin/page.ts"></script>
+  </body>
+</html>
