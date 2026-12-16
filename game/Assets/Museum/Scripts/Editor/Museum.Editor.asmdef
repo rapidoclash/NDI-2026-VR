@@ -18,7 +18,8 @@
         "Unity.XR.OpenXR.Features.MetaQuestSupport",
         "Museum.Plan",
         "Museum.Slot",
-        "Museum.Live"
+        "Museum.Live",
+        "Museum.Guide"
     ],
     "includePlatforms": [
         "Editor"
