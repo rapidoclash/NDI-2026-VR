@@ -174,31 +174,6 @@ namespace Museum.Editor
             }
         }
 
-        /// <summary>Close on the first exhibit's reading desk, as a visitor leaning over it: Captures/desk-close.png.</summary>
-        public static void CaptureDeskCloseUp()
-        {
-            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
-            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
-            Directory.CreateDirectory(folder);
-            var camera = new GameObject("CaptureCamera").AddComponent<Camera>();
-            camera.fieldOfView = 70;
-            camera.nearClipPlane = 0.05f;
-            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-            try
-            {
-                var anchor = Object.FindObjectsByType<ExhibitAnchor>(FindObjectsSortMode.InstanceID)
-                    .OrderBy(a => a.ItemId).First();
-                var desk = anchor.transform.position;
-                var eye = desk + anchor.Facing * 0.7f + Vector3.up * 0.45f;
-                Shoot(camera, target, eye, desk - Vector3.up * 0.1f - eye, Path.Combine(folder, "desk-close.png"));
-            }
-            finally
-            {
-                Object.DestroyImmediate(camera.gameObject);
-                target.Release();
-            }
-        }
-
         /// <summary>The slot machine alone: from where the player plays, and close on the reels.</summary>
         public static void CaptureSlotOnly()
         {
