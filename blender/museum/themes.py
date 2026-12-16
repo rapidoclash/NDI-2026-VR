@@ -618,6 +618,13 @@ def ville_decor(rb):
         f.box(wood, lo, lo + 0.08, 0.0, 0.14, 0.5, 3.6)
         f.box(wood, hi - 0.08, hi, 0.0, 0.14, 0.5, 3.6)
 
+    # A glass pane closes the balcony opening (the game player must not fall out). It sits in the
+    # middle of the wall, a little larger than the arched cut: the stone hides its edges.
+    for (w, u, width, sill, spring) in rb.openings:
+        hw = width / 2
+        r.walls[w].box(rb.mb(rb.mat('glass')), u - hw - 0.1, u + hw + 0.1, -0.52, -0.48,
+                       sill - 0.1, spring + hw + 0.1)
+
     # Olive trees in stone planters along the outer wall
     fo = r.walls['outer']
     rng = random.Random('oliviers')
