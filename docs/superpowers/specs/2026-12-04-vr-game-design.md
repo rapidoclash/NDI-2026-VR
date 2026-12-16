@@ -24,6 +24,8 @@ of them except where this document says so.
    drives the site.
    *Since goal 4 (2026-12-15):* the game already has a visit and carries out these orders, for the guide's sake; goal 5
    is left with showing the visit code to the player and checking an external MCP assistant drives the game.
+   *Done on 2026-12-15* ([design](2026-12-15-game-visit-code-design.md)): the code is shown on a hall sign, on the
+   left controller and on the PC screen.
 
 Each goal is usable on its own before the next starts.
 

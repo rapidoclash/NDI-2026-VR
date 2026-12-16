@@ -97,3 +97,13 @@ guide's controls say « Guide indisponible ».
 - XR: hold B (right controller) to talk; a label above the right controller shows what was heard and the answer.
 - Local stack to try it: [`docs/voice.md`](../docs/voice.md), "Light, on any PC" (Ollama `museum-guide`, speaches in
   Docker, `npm run dev:server` with `.env`).
+
+Drive the game from your own AI (goal 5, [design](../docs/superpowers/specs/2026-12-15-game-visit-code-design.md)):
+connect your assistant (Claude, ChatGPT, Cursor…) to the museum's MCP server, `<server>/mcp`, and give it the visit code.
+The game shows the code on a sign in the hall (with the MCP URL it really uses and an example sentence), on a label
+below the left controller in XR, and at the top left of the screen on PC; without a server they say « Serveur du musée
+injoignable ». The code reads aloud well (no I, O, 0, 1 or L; any case, dashes optional), so a player with the headset
+on can dictate it: « Mon code de visite est MUSE K7HY PCPW. Emmène-moi voir l'exposition la plus ancienne du musée. »
+The assistant must reach the same server as the game: the local server (`http://localhost:3000`) works for an assistant
+on the same PC (Claude Desktop, Claude Code); a phone assistant needs a public server and the game started with
+`-museum-server=<its URL>`. `Museum.Editor.ViewCapture.CaptureVisitCodeOnly` (batch `-executeMethod`) renders the sign from the start node into `game/Captures/`.
