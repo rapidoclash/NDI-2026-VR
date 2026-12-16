@@ -3,6 +3,7 @@ using Museum.Data;
 using Museum.Editor;
 using Museum.Player;
 using Museum.Sheets;
+using Museum.Slot;
 using Museum.World;
 using NUnit.Framework;
 using Unity.XR.CoreUtils;
@@ -10,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 namespace Museum.Tests
@@ -57,6 +59,27 @@ namespace Museum.Tests
                 Assert.IsTrue(Physics.Raycast(start + Vector3.up * 1.5f, Vector3.down, out var hit, 5f,
                     ray.raycastMask, QueryTriggerInteraction.Ignore), ray.name + ": no hit below the start node");
                 Assert.IsNotNull(hit.collider.GetComponent<TeleportationArea>(), ray.name + " hits " + hit.collider.name);
+            }
+        }
+
+        [Test]
+        public void BothHandsReachTheSlotLever()
+        {
+            // The starter hands only cast on some physics layers: the lever has its own layer.
+            var lever = All<SlotMachine>().Single().Lever;
+            var colliders = lever.GetComponentsInChildren<Collider>(true);
+            Assert.IsNotEmpty(colliders);
+            var hands = All<NearFarInteractor>();
+            Assert.AreEqual(2, hands.Length, "one near-far interactor per hand");
+            foreach (var hand in hands)
+            {
+                var near = hand.GetComponentInChildren<SphereInteractionCaster>(true);
+                var far = hand.GetComponentInChildren<CurveInteractionCaster>(true);
+                foreach (var c in colliders)
+                {
+                    Assert.AreNotEqual(0, near.physicsLayerMask.value & (1 << c.gameObject.layer), hand.name + " grip: " + c.name);
+                    Assert.AreNotEqual(0, far.raycastMask.value & (1 << c.gameObject.layer), hand.name + " ray: " + c.name);
+                }
             }
         }
 

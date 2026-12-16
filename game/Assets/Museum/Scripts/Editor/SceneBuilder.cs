@@ -19,6 +19,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
@@ -172,6 +173,10 @@ namespace Museum.Editor
             foreach (var r in rig.GetComponentsInChildren<XRRayInteractor>(true)
                          .Where(r => (r.interactionLayers.value & TeleportInteractionLayer) != 0))
                 r.raycastMask |= floorMask;
+            // The hands grab (near) and point (far) on Default only: let them reach the slot lever too.
+            var leverMask = 1 << ProjectTags.EnsureLayer(SlotMachine.LeverLayer);
+            foreach (var near in rig.GetComponentsInChildren<SphereInteractionCaster>(true)) near.physicsLayerMask |= leverMask;
+            foreach (var far in rig.GetComponentsInChildren<CurveInteractionCaster>(true)) far.raycastMask |= leverMask;
 
             var mode = new GameObject("Players").AddComponent<PlayerMode>();
             mode.Pc = pc;
