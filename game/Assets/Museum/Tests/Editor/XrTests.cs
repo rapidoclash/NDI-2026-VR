@@ -97,6 +97,30 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void LocomotionHintSitsAboveTheLeftController()
+        {
+            var locomotion = All<LocomotionSettings>().Single();
+            var mode = All<PlayerMode>().Single();
+            Assert.IsNotNull(locomotion.Hint);
+            Assert.AreSame(mode.XrSheetHand, locomotion.Hint.transform.parent);
+            Assert.AreEqual("Left Controller", locomotion.Hint.transform.parent.name);
+            Assert.AreSame(mode.XrEye.transform, locomotion.Head);
+            Assert.IsFalse(locomotion.Hint.gameObject.activeSelf, "shown only at start and after a switch");
+            Assert.IsNotNull(locomotion.Hint.font);
+        }
+
+        [Test]
+        public void LocomotionHintNamesTheModeAndTheButton()
+        {
+            var teleport = LocomotionSettings.HintText(false);
+            var smooth = LocomotionSettings.HintText(true);
+            StringAssert.StartsWith("Déplacement par téléportation", teleport);
+            StringAssert.Contains("Bouton menu : passer au déplacement continu", teleport);
+            StringAssert.StartsWith("Déplacement continu", smooth);
+            StringAssert.Contains("Bouton menu : passer à la téléportation", smooth);
+        }
+
+        [Test]
         public void QualityLevelsArePcAndQuest()
         {
             CollectionAssert.AreEquivalent(new[] { XrSetup.PcQuality, XrSetup.QuestQuality }, QualitySettings.names);

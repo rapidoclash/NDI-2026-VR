@@ -130,7 +130,7 @@ namespace Museum.Editor
             var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
             interactor.Panel = SheetPanel.Create(fonts);
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
-            var mode = AddPlayers(content, interactor);
+            var mode = AddPlayers(content, interactor, fonts);
             var travel = AddPlan(mode, interactor, fonts);
             AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
 
@@ -148,7 +148,7 @@ namespace Museum.Editor
         /// The PC player and the XR rig, both on the start node of the data and saved inactive:
         /// <see cref="PlayerMode"/> enables one at start.
         /// </summary>
-        static PlayerMode AddPlayers(MuseumContent content, ExhibitInteractor interactor)
+        static PlayerMode AddPlayers(MuseumContent content, ExhibitInteractor interactor, SheetFonts fonts)
         {
             var start = Object.FindObjectsByType<NodeAnchor>()
                             .FirstOrDefault(n => n.NodeId == content.Meta.StartNode)
@@ -178,6 +178,8 @@ namespace Museum.Editor
                                  ?? throw new MuseumDataException("XR rig: no near-far interactor on the right controller");
             mode.XrPointer = ray.GetOrCreateRayOrigin();
             mode.XrSheetHand = locomotion.Controllers.Single(c => c.name == "Left Controller").transform;
+            locomotion.Head = mode.XrEye.transform;
+            locomotion.Hint = LocomotionSettings.CreateHint(fonts.SemiBold, mode.XrSheetHand);
             // The asset may list a reference more than once (one per load): any of them points at the action.
             mode.XrActivate = AssetDatabase.LoadAllAssetsAtPath(XrActionsPath).OfType<InputActionReference>()
                                   .FirstOrDefault(r => r.action.actionMap.name == "XRI Right Interaction" && r.action.name == "Activate")

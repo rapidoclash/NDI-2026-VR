@@ -4,6 +4,7 @@
     "references": [
         "Museum.World",
         "Museum.Sheets",
+        "Unity.TextMeshPro",
         "UnityEngine.UI",
         "Unity.InputSystem",
         "Unity.XR.Interaction.Toolkit.Samples.StarterAssets",
