@@ -1,0 +1,30 @@
+{
+    "name": "Museum.Guide",
+    "rootNamespace": "Museum.Guide",
+    "references": [
+        "Museum.Data",
+        "Museum.World",
+        "Museum.Sheets",
+        "Museum.Player",
+        "Museum.Plan",
+        "Museum.Slot",
+        "Unity.InputSystem",
+        "Unity.XR.CoreUtils",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Museum.Live",
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.Interaction.Toolkit.Samples.StarterAssets"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

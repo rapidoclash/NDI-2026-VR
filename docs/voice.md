@@ -72,13 +72,25 @@ can come from visitors.
 
 ### Light, on any PC
 
-1. Start speaches (CPU image, see its documentation), with a faster-whisper model and a French Piper voice.
-2. In `.env`: `VOICE_ENABLED=true`, `VOICE_TIER=light`, `VOICE_STT_URL=http://localhost:8000`,
-   `VOICE_TTS_URL=http://localhost:8000`, `VOICE_TTS_MODEL` and `VOICE_TTS_VOICE` (ids as listed by speaches), the guide
-   model, and optionally the knowledge variables.
-3. `npm run dev:server` and `npm run dev`, open the museum on `http://localhost:5173`, then
+1. Start speaches (CPU image) and download its models:
+
+   ```bash
+   docker run -d --name speaches -p 8000:8000 -v speaches-hf:/home/ubuntu/.cache/huggingface/hub ghcr.io/speaches-ai/speaches:latest-cpu
+   curl -X POST localhost:8000/v1/models/Systran/faster-whisper-small
+   curl -X POST localhost:8000/v1/models/speaches-ai/piper-fr_FR-siwis-medium
+   ```
+
+2. For a local guide model, Ollama with `qwen2.5:7b-instruct` and an 8,192-token context (Ollama's default 4,096 is too
+   short for the prompt, the tools and their results): a Modelfile `FROM qwen2.5:7b-instruct` + `PARAMETER num_ctx 8192`,
+   then `ollama create museum-guide -f <Modelfile>`. `qwen3:8b` thinks before answering (about 15 s for one sentence,
+   past the 90 s answer limit with tools) and the server cannot turn that off.
+3. In `.env`: `GUIDE_BASE_URL=http://localhost:11434/v1`, `GUIDE_MODEL=museum-guide`, `VOICE_ENABLED=true`,
+   `VOICE_TIER=light`, `VOICE_STT_URL=http://localhost:8000`, `VOICE_TTS_URL=http://localhost:8000`,
+   `VOICE_STT_MODEL=Systran/faster-whisper-small`, `VOICE_TTS_MODEL=speaches-ai/piper-fr_FR-siwis-medium`,
+   `VOICE_TTS_VOICE=siwis`, and optionally the knowledge variables.
+4. `npm run dev:server` and `npm run dev`, open the museum on `http://localhost:5173`, then
    `http://localhost:5173/voice-test` in the same browser: the page takes the museum's visit code.
-4. Hold « Maintenir pour parler » (or the Space bar), speak, release.
+5. Hold « Maintenir pour parler » (or the Space bar), speak, release.
 
 ### Boost, on a rented GPU
 
@@ -115,6 +127,8 @@ can come from visitors.
 
 ## Voice protocol (for the Unity client)
 
+The game's client is `game/Assets/Museum/Scripts/Guide/VoiceLink.cs` (push-to-talk, Light tier only).
+
 `GET /api/visits/:code/voice`, WebSocket.
 
 - **Binary frames**: PCM, 16-bit little-endian, mono, 24 000 Hz. Up: microphone (20 ms frames recommended, at most
@@ -144,11 +158,14 @@ can come from visitors.
 
 ## Measurements
 
-**Not measured yet.** The spike (plan, Task 1) has to be run with speaches on the development PC and moshi-server on a
-rented GPU. Record here:
+**Light measured** (2026-12-15, laptop with an RTX 3070 8 GB, speaches CPU image, guide `museum-guide` on Ollama);
+**Boost not measured yet** (moshi-server on a rented GPU). Record here:
 
-- Light: model and voice ids used, the sample rate of speaches' `pcm` output (the code assumes 24 kHz), times from
-  request to first byte and to the end for STT and TTS.
+- Light: STT `Systran/faster-whisper-small`, TTS `speaches-ai/piper-fr_FR-siwis-medium` voice `siwis`; speaches' `pcm`
+  and `wav` output is 24 kHz mono 16-bit. A 1.6 s question: final transcript 6 s after the end of speech (15 s on the
+  first call, model load), first guide audio about 1 s later. A warm text answer: about 3 s; the first one after a model
+  switch: about 55 s. With a 7B local model the guide sometimes says it moves the visitor without calling the tool (1 of
+  3 tries): fine for development, not for a demo.
 - Boost: peak video memory with STT + TTS loaded, time from the end of a sentence to the final transcript, time from a
   text to the first audio; pass if ≥ 1 GB is left and ≤ ~1 s from the end of speech to the first audio.
 - **Kyutai protocol as observed**: the code (`server/voice/kyutai.ts`) assumes `/api/asr-streaming` and

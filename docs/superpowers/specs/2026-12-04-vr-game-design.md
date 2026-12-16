@@ -22,6 +22,8 @@ of them except where this document says so.
 5. **Live visit driven by an AI.** The game shows a visit code and carries out the orders the site's server already
    sends (move, open an exhibit, play the slot machine), so an AI assistant connected over MCP can drive the game as it
    drives the site.
+   *Since goal 4 (2026-12-15):* the game already has a visit and carries out these orders, for the guide's sake; goal 5
+   is left with showing the visit code to the player and checking an external MCP assistant drives the game.
 
 Each goal is usable on its own before the next starts.
 

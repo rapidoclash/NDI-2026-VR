@@ -147,7 +147,7 @@ namespace Museum.Plan
             var key = PlanAction != null && PlanAction.action != null && PlanAction.action.WasPressedThisFrame();
             var escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
             if (IsOpen && (key || escape)) Close();
-            else if (!IsOpen && key && !Travel.Busy) Open();
+            else if (!IsOpen && key && !Travel.Busy && !(Pc != null && Pc.Frozen)) Open();   // not while the chat has the keyboard
         }
 
         void ShowPlayer()

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Guide;
+using Museum.Live;
 using Museum.Plan;
 using Museum.Player;
 using Museum.Sheets;
@@ -147,7 +149,9 @@ namespace Museum.Editor
             interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
             var mode = AddPlayers(content, interactor, fonts);
             var travel = AddPlan(mode, interactor, fonts);
-            AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
+            var slot = AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
+            var session = AddLive(travel, interactor, slot);
+            AddGuide(session, mode, interactor, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -274,11 +278,11 @@ namespace Museum.Editor
         /// one empty per reel anchor (the drums are built at run time from the data), the message line, the PC
         /// hint and a light probe group around the machine. Nothing when the export has no slot anchor.
         /// </summary>
-        static void AddSlotMachine(MuseumContent content, AnchorsFile anchors, NodeTravel travel, PlayerMode mode,
+        static SlotMachine AddSlotMachine(MuseumContent content, AnchorsFile anchors, NodeTravel travel, PlayerMode mode,
                                    ExhibitInteractor interactor, SheetFonts fonts)
         {
             var slotAnchor = anchors.Rooms.Values.SelectMany(r => r.Anchors).FirstOrDefault(a => a.Kind == "slot" && a.Id == null);
-            if (slotAnchor == null) return;
+            if (slotAnchor == null) return null;
             ReelFaces.From(content);   // a museum with no themed room refuses the build here, not at run time
             var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
             Transform Find(string name) => all.SingleOrDefault(t => t.name == name)
@@ -334,7 +338,62 @@ namespace Museum.Editor
                                      from height in new[] { 0.9f, 1.35f, 1.9f }
                                      from forward in new[] { 0f, 0.5f }
                                      select right * side + Vector3.up * height + facing * forward).ToArray();
+            return machine;
         }
+
+        /// <summary>
+        /// The link to the museum server's visit: the session (code, event channel), the view reports and the runner of
+        /// the guide's orders. All of them stay quiet when no server answers.
+        /// </summary>
+        static VisitSession AddLive(NodeTravel travel, ExhibitInteractor interactor, SlotMachine slot)
+        {
+            var live = new GameObject("Live");
+            var session = live.AddComponent<VisitSession>();
+            var reporter = live.AddComponent<ViewReporter>();
+            reporter.Session = session;
+            reporter.Travel = travel;
+            reporter.Exhibits = interactor;
+            var runner = live.AddComponent<CommandRunner>();
+            runner.Session = session;
+            runner.Travel = travel;
+            runner.Exhibits = interactor;
+            runner.Slot = slot;
+            return session;
+        }
+
+        /// <summary>
+        /// The AI guide: the text chat and its PC panel (G), the push-to-talk voice (V on PC, B in XR) and its label above
+        /// the right controller, sharing the visit's session and one conversation.
+        /// </summary>
+        static void AddGuide(VisitSession session, PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
+        {
+            var guide = new GameObject("Guide");
+            var chat = guide.AddComponent<GuideChat>();
+            chat.Session = session;
+            var panel = ChatPanel.Create(guide, fonts);
+            panel.Chat = chat;
+            panel.Pc = mode.Pc;
+            panel.Exhibits = interactor;
+            panel.ChatAction = Action("Chat");
+
+            var voice = guide.AddComponent<VoiceLink>();
+            voice.Session = session;
+            panel.Voice = voice;
+            var talk = guide.AddComponent<TalkButton>();
+            talk.Voice = voice;
+            talk.PcTalk = Action("Talk");
+
+            var right = mode.Xr.GetComponentsInChildren<ControllerInputActionManager>(true).Single(c => c.name == "Right Controller");
+            var xrPanel = guide.AddComponent<XrGuidePanel>();
+            xrPanel.Voice = voice;
+            xrPanel.Head = mode.XrEye.transform;
+            xrPanel.Label = XrGuidePanel.CreateLabel(fonts.SemiBold, right.transform);
+        }
+
+        static InputActionReference Action(string name) =>
+            AssetDatabase.LoadAllAssetsAtPath(InputActionsPath).OfType<InputActionReference>()
+                .FirstOrDefault(r => r.action.actionMap.name == "Player" && r.action.name == name)
+            ?? throw new MuseumDataException($"{InputActionsPath}: action Player/{name} missing");
 
         /// <summary>In front of the middle reel and below it: the message line on the cabinet's face.</summary>
         const float MessageForward = 0.17f, MessageDrop = 0.22f;
