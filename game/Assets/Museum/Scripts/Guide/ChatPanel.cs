@@ -24,6 +24,8 @@ namespace Museum.Guide
         public const int ShownLines = 10;
 
         public GuideChat Chat;
+        /// <summary>The spoken guide: its state shows on the hint line (« À l'écoute… »).</summary>
+        public VoiceLink Voice;
         public PcPlayer Pc;
         public ExhibitInteractor Exhibits;
         public InputActionReference ChatAction;
@@ -31,6 +33,7 @@ namespace Museum.Guide
         public GameObject Root;
         /// <summary>The "G : guide · V : parler" line, shown on PC while the guide is on.</summary>
         public GameObject Hint;
+        public TMP_Text HintLabel;
         public TMP_Text Transcript;
         public TMP_Text Status;
         public TMP_InputField Field;
@@ -45,6 +48,7 @@ namespace Museum.Guide
         void Awake()
         {
             Root.SetActive(false);
+            if (Voice != null) Voice.Conversation = Chat.Conversation;   // one conversation for the chat and the voice
             Field.onSubmit.AddListener(_ => Submit());
             Chat.Conversation.Changed += Refresh;
         }
@@ -56,7 +60,12 @@ namespace Museum.Guide
 
         void Update()
         {
-            if (Hint != null) Hint.SetActive(Chat.Available && PlayerMode.Current == PlayerMode.Mode.Pc && !IsOpen);
+            if (Hint != null)
+            {
+                var voice = Voice != null ? Voice.StatusText : "";
+                HintLabel.text = voice.Length > 0 ? voice : HintText;
+                Hint.SetActive(PlayerMode.Current == PlayerMode.Mode.Pc && !IsOpen && (Chat.Available || voice.Length > 0));
+            }
             if (!IsOpen)
             {
                 if (ChatAction != null && ChatAction.action.WasPressedThisFrame()) Open();
@@ -177,6 +186,7 @@ namespace Museum.Guide
             hint.outlineColor = new Color32(0, 0, 0, 200);
             hint.text = HintText;
             panel.Hint = hintRoot;
+            panel.HintLabel = hint;
             hintRoot.SetActive(false);
             return panel;
         }

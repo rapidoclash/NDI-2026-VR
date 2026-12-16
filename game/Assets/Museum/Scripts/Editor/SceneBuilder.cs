@@ -321,7 +321,10 @@ namespace Museum.Editor
             return session;
         }
 
-        /// <summary>The AI guide: the text chat and its PC panel (G), sharing the visit's session.</summary>
+        /// <summary>
+        /// The AI guide: the text chat and its PC panel (G), the push-to-talk voice (V on PC, B in XR) and its label above
+        /// the right controller, sharing the visit's session and one conversation.
+        /// </summary>
         static void AddGuide(VisitSession session, PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
         {
             var guide = new GameObject("Guide");
@@ -332,6 +335,19 @@ namespace Museum.Editor
             panel.Pc = mode.Pc;
             panel.Exhibits = interactor;
             panel.ChatAction = Action("Chat");
+
+            var voice = guide.AddComponent<VoiceLink>();
+            voice.Session = session;
+            panel.Voice = voice;
+            var talk = guide.AddComponent<TalkButton>();
+            talk.Voice = voice;
+            talk.PcTalk = Action("Talk");
+
+            var right = mode.Xr.GetComponentsInChildren<ControllerInputActionManager>(true).Single(c => c.name == "Right Controller");
+            var xrPanel = guide.AddComponent<XrGuidePanel>();
+            xrPanel.Voice = voice;
+            xrPanel.Head = mode.XrEye.transform;
+            xrPanel.Label = XrGuidePanel.CreateLabel(fonts.SemiBold, right.transform);
         }
 
         static InputActionReference Action(string name) =>
