@@ -121,12 +121,21 @@ namespace Museum.Guide
 
         void Refresh() => Transcript.text = Format(Chat.Conversation.Lines);
 
-        /// <summary>The last <see cref="ShownLines"/> lines as rich text; the words themselves are never parsed as tags.</summary>
+        /// <summary>Speaker names, set like an interview transcript: small letterspaced capitals above the words.</summary>
+        public const string You = "VOUS", Guide = "LE GUIDE";
+
+        /// <summary>
+        /// The last <see cref="ShownLines"/> lines as rich text, like a printed interview: the speaker in small
+        /// capitals, then the words; the visitor's words in italics. The words themselves are never parsed as tags.
+        /// </summary>
         public static string Format(IReadOnlyList<GuideLine> lines) =>
             string.Join("\n\n", lines.Skip(System.Math.Max(0, lines.Count - ShownLines)).Select(l =>
-                l.Error ? $"<color=#FFB36B><noparse>{l.Text}</noparse></color>"
-                : l.FromUser ? $"<color=#9FD3FF><b>Toi :</b></color> <noparse>{l.Text}</noparse>"
-                : $"<b>Guide :</b> <noparse>{l.Text}</noparse>"));
+                l.Error ? $"<color=#E2A47A><noparse>{l.Text}</noparse></color>"
+                : l.FromUser ? $"{Speaker(You)}<i><noparse>{l.Text}</noparse></i>"
+                : $"{Speaker(Guide)}<noparse>{l.Text}</noparse>"));
+
+        static string Speaker(string name) =>
+            $"<alpha=#9E><size=62%><cspace=0.14em>{name}</cspace></size><alpha=#FF>\n";
 
         /// <summary>
         /// The panel and the hint as screen overlays, the panel hidden: built by the scene builder, then
@@ -138,7 +147,7 @@ namespace Museum.Guide
             panel.Root = Overlay("ChatOverlay", host.transform, 11);
 
             var box = Add<Image>("Box", panel.Root.transform);
-            box.color = new Color(0.06f, 0.07f, 0.09f, 0.9f);
+            box.color = new Color(MuseumStyle.Enamel.r, MuseumStyle.Enamel.g, MuseumStyle.Enamel.b, 0.94f);
             var rt = box.rectTransform;
             rt.anchorMin = new Vector2(1, 0);
             rt.anchorMax = new Vector2(1, 1);
@@ -146,24 +155,46 @@ namespace Museum.Guide
             rt.offsetMin = new Vector2(-560, 100);
             rt.offsetMax = new Vector2(-24, -100);
 
-            panel.Transcript = Text("Transcript", box.transform, fonts.Regular, 22, Color.white, TextAlignmentOptions.BottomLeft);
-            Stretch(panel.Transcript.rectTransform, new Vector2(20, 120), new Vector2(-20, -20));
+            var heading = MuseumStyle.Caps(Text("Heading", box.transform, fonts.SansBold, 15, MuseumStyle.CreamQuiet, TextAlignmentOptions.TopLeft));
+            heading.text = "Le guide du musée";
+            heading.rectTransform.anchorMin = new Vector2(0, 1);
+            heading.rectTransform.anchorMax = new Vector2(1, 1);
+            heading.rectTransform.pivot = new Vector2(0.5f, 1);
+            heading.rectTransform.offsetMin = new Vector2(32, -56);
+            heading.rectTransform.offsetMax = new Vector2(-32, -28);
+            var topRule = Add<Image>("Rule", box.transform);
+            topRule.color = MuseumStyle.RuleOnEnamel;
+            topRule.rectTransform.anchorMin = new Vector2(0, 1);
+            topRule.rectTransform.anchorMax = new Vector2(1, 1);
+            topRule.rectTransform.offsetMin = new Vector2(32, -64);
+            topRule.rectTransform.offsetMax = new Vector2(-32, -63);
+
+            panel.Transcript = Text("Transcript", box.transform, fonts.Serif, 21, MuseumStyle.Cream, TextAlignmentOptions.BottomLeft);
+            Stretch(panel.Transcript.rectTransform, new Vector2(32, 124), new Vector2(-32, -80));
+            panel.Transcript.lineSpacing = 6;
             panel.Transcript.textWrappingMode = TextWrappingModes.Normal;
             panel.Transcript.overflowMode = TextOverflowModes.Truncate;
 
-            panel.Status = Text("Status", box.transform, fonts.Regular, 17, new Color(0.75f, 0.78f, 0.82f), TextAlignmentOptions.Left);
+            panel.Status = Text("Status", box.transform, fonts.Sans, 15, MuseumStyle.CreamQuiet, TextAlignmentOptions.Left);
             Bottom(panel.Status.rectTransform, 80, 30);
 
+            // The field is a line to write on: a hairline under the words, no grey box.
             var fieldBack = Add<Image>("Field", box.transform);
-            fieldBack.color = new Color(1, 1, 1, 0.1f);
+            fieldBack.color = new Color(0, 0, 0, 0);
+            var underline = Add<Image>("Underline", fieldBack.transform);
+            underline.color = MuseumStyle.CreamQuiet;
+            underline.rectTransform.anchorMin = Vector2.zero;
+            underline.rectTransform.anchorMax = new Vector2(1, 0);
+            underline.rectTransform.offsetMin = Vector2.zero;
+            underline.rectTransform.offsetMax = new Vector2(0, 1.5f);
             Bottom(fieldBack.rectTransform, 20, 52);
             var area = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
             area.SetParent(fieldBack.transform, false);
             Stretch(area, new Vector2(14, 6), new Vector2(-14, -6));
-            var placeholder = Text("Placeholder", area, fonts.Regular, 21, new Color(1, 1, 1, 0.45f), TextAlignmentOptions.Left);
+            var placeholder = Text("Placeholder", area, fonts.SerifItalic, 21, MuseumStyle.CreamQuiet, TextAlignmentOptions.Left);
             placeholder.text = Placeholder;
             Stretch(placeholder.rectTransform, Vector2.zero, Vector2.zero);
-            var input = Text("Text", area, fonts.Regular, 21, Color.white, TextAlignmentOptions.Left);
+            var input = Text("Text", area, fonts.Serif, 21, MuseumStyle.Cream, TextAlignmentOptions.Left);
             Stretch(input.rectTransform, Vector2.zero, Vector2.zero);
             var field = fieldBack.gameObject.AddComponent<TMP_InputField>();
             field.textViewport = area;
@@ -171,19 +202,17 @@ namespace Museum.Guide
             field.placeholder = placeholder;
             field.lineType = TMP_InputField.LineType.SingleLine;
             field.characterLimit = GuideConversation.MaxUserChars;
-            field.fontAsset = fonts.Regular;
+            field.fontAsset = fonts.Serif;
             field.pointSize = 21;
             field.richText = false;
             panel.Field = field;
 
             var hintRoot = Overlay("GuideHint", host.transform, 9);
             hintRoot.SetActive(true);
-            var hint = Text("Label", hintRoot.transform, fonts.SemiBold, 26, Color.white, TextAlignmentOptions.BottomLeft);
+            var hint = MuseumStyle.OnScene(Text("Label", hintRoot.transform, fonts.SansBold, 24, MuseumStyle.Cream, TextAlignmentOptions.BottomLeft), fonts);
             hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = Vector2.zero;
             hint.rectTransform.anchoredPosition = new Vector2(32, 64);   // above the plan's "M" hint
             hint.rectTransform.sizeDelta = new Vector2(500, 40);
-            hint.outlineWidth = 0.2f;
-            hint.outlineColor = new Color32(0, 0, 0, 200);
             hint.text = HintText;
             panel.Hint = hintRoot;
             panel.HintLabel = hint;
@@ -237,8 +266,8 @@ namespace Museum.Guide
             rt.anchorMin = new Vector2(0, 0);
             rt.anchorMax = new Vector2(1, 0);
             rt.pivot = new Vector2(0.5f, 0);
-            rt.offsetMin = new Vector2(20, y);
-            rt.offsetMax = new Vector2(-20, y + height);
+            rt.offsetMin = new Vector2(32, y);
+            rt.offsetMax = new Vector2(-32, y + height);
         }
     }
 }

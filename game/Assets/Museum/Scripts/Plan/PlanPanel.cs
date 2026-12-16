@@ -21,7 +21,11 @@ namespace Museum.Plan
         const float TitleHeight = 100f, CaptionHeight = 90f, Margin = 20f;
         const float PassageWidth = 0.7f, DoorWidth = 0.5f, LabelSize = 6.4f, MarkerRadius = 1.8f;
 
-        static readonly Color Paper = Hex("#fbfaf7"), Ink = Hex("#2b2823"), Muted = Hex("#6b655c");
+        // A gallery leaflet's plan (MuseumStyle): card stock, ink, rooms as quiet grey ground, the room colour
+        // on the names, the paths and the stops only.
+        static readonly Color Paper = MuseumStyle.Paper, Ink = MuseumStyle.Ink, Muted = MuseumStyle.Quiet;
+        static readonly Color Ground = Color.Lerp(MuseumStyle.Paper, MuseumStyle.Ink, 0.06f);
+        const float TextInset = 40f;
 
         PlanModel model;
         PlanFit fit;
@@ -56,8 +60,13 @@ namespace Museum.Plan
 
             if (withTitle)
             {
-                var title = Text("Title", root, fonts.Bold, 52, Ink, TextAlignmentOptions.Center);
-                Place(title.rectTransform, new Vector2(0, 1), new Vector2(size.x, TitleHeight), new Vector2(size.x / 2, -TitleHeight / 2));
+                var title = Text("Title", root, fonts.SerifBold, 50, Ink, TextAlignmentOptions.BottomLeft);
+                Place(title.rectTransform, new Vector2(0, 1), new Vector2(size.x - 2 * TextInset, TitleHeight - 18),
+                      new Vector2(size.x / 2, -(TitleHeight - 18) / 2));
+                var rule = Add<Image>("Rule", root);
+                rule.color = MuseumStyle.Rule;
+                rule.raycastTarget = false;
+                Place(rule.rectTransform, new Vector2(0, 1), new Vector2(size.x - 2 * TextInset, 2), new Vector2(size.x / 2, -TitleHeight + 4));
                 title.text = Title;
             }
 
@@ -68,12 +77,12 @@ namespace Museum.Plan
             foreach (var line in model.Lines)
                 panel.Segment("Passage", line.A, line.B, line.BetweenRooms ? DoorWidth : PassageWidth,
                     line.BetweenRooms ? PlanModel.DoorColor : Darker(line.Color));
-            foreach (var label in model.Labels) panel.DrawLabel(label, fonts.SemiBold);
+            foreach (var label in model.Labels) panel.DrawLabel(label, fonts.SansBold);
             foreach (var dot in model.Dots) panel.DrawDot(dot);
             panel.DrawMarker();
 
-            panel.caption = Text("Caption", root, fonts.Regular, 40, Muted, TextAlignmentOptions.Center);
-            Place(panel.caption.rectTransform, new Vector2(0, 0), new Vector2(size.x, CaptionHeight), new Vector2(size.x / 2, CaptionHeight / 2));
+            panel.caption = Text("Caption", root, fonts.SerifItalic, 36, Muted, TextAlignmentOptions.MidlineLeft);
+            Place(panel.caption.rectTransform, new Vector2(0, 0), new Vector2(size.x - 2 * TextInset, CaptionHeight), new Vector2(size.x / 2, CaptionHeight / 2));
             panel.caption.text = "";
             return panel;
         }
@@ -131,8 +140,8 @@ namespace Museum.Plan
 
         void DrawArea(PlanArea area)
         {
-            // Opaque tint, so that overlapping discs and segments of one room do not darken each other.
-            var tint = Color.Lerp(Paper, area.Color, 0.16f);
+            // Opaque ground, so that overlapping discs and segments of one room do not darken each other.
+            var tint = Ground;
             foreach (var p in area.Points) Disc("Area", p, area.Radius, tint);
             for (var i = 1; i < area.Points.Count; i++) Segment("Area", area.Points[i - 1], area.Points[i], area.Radius * 2, tint);
         }
@@ -142,7 +151,8 @@ namespace Museum.Plan
             var alignment = label.Alignment == TextAnchor.MiddleLeft ? TextAlignmentOptions.MidlineLeft
                 : label.Alignment == TextAnchor.MiddleRight ? TextAlignmentOptions.MidlineRight
                 : TextAlignmentOptions.Midline;
-            var text = Text("Label " + label.RoomId, map, font, LabelSize * UnitsPerPlanUnit, Darker(label.Color), alignment);
+            var text = Text("Label " + label.RoomId, map, font, LabelSize * UnitsPerPlanUnit * 0.82f, Darker(label.Color), alignment);
+            MuseumStyle.Caps(text);
             var width = 400f;
             var pivotX = label.Alignment == TextAnchor.MiddleLeft ? 0 : label.Alignment == TextAnchor.MiddleRight ? 1 : 0.5f;
             var rt = text.rectTransform;

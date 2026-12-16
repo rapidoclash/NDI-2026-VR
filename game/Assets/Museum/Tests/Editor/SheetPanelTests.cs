@@ -106,6 +106,31 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void TheSheetIsSetLikeAMuseumLabel()
+        {
+            var fonts = SheetSetup.LoadFonts();
+            var content = MuseumLoader.LoadFromResources();
+            var item = content.GetItem("spacex-reutilisable");
+            panel.Show(SheetModel.From(item, content.GetRoom(item.RoomId)));
+            TMP_Text Named(string name) => panel.GetComponentsInChildren<TMP_Text>(true).Single(t => t.name == name);
+            Assert.AreSame(fonts.SerifBold, Named("Title").font);
+            Assert.AreSame(fonts.SerifItalic, Named("Authors").font);
+            Assert.AreSame(fonts.Serif, Named("Summary").font);
+            foreach (var label in new[] { "Room", "Year", "AnecdoteTitle" })
+            {
+                Assert.AreEqual(fonts.Sans.faceInfo.familyName, Named(label).font.faceInfo.familyName, label);
+                Assert.IsTrue((Named(label).fontStyle & FontStyles.UpperCase) != 0, label + " in capitals");
+            }
+            foreach (var t in panel.GetComponentsInChildren<TMP_Text>(true))
+                Assert.AreNotEqual(TextAlignmentOptions.Center, t.alignment, t.name + " is set left, not centred");
+            // Type and space only: the paper, the picture frame, the room colour bar and one hairline rule.
+            var images = panel.GetComponentsInChildren<UnityEngine.UI.Image>(true).Select(i => i.name).OrderBy(n => n);
+            CollectionAssert.AreEqual(new[] { "Accent", "Background", "Rule", "Visual" }, images);
+            var accent = panel.GetComponentsInChildren<UnityEngine.UI.Image>(true).Single(i => i.name == "Accent");
+            Assert.AreEqual(1f, accent.color.a, "a solid room colour, not a pastel tint");
+        }
+
+        [Test]
         public void LongestTextsFitWithAPicture()
         {
             panel.Show(Longest("Images/energie/essor-photovoltaique"));

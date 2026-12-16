@@ -166,7 +166,7 @@ namespace Museum.Plan
         }
 
         /// <summary>Screen overlay with <see cref="HintText"/> in the bottom left corner.</summary>
-        public static GameObject CreateHint(TMP_FontAsset font)
+        public static GameObject CreateHint(SheetFonts fonts)
         {
             var go = new GameObject("PlanHint", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -180,12 +180,9 @@ namespace Museum.Plan
             rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
             rt.anchoredPosition = new Vector2(32, 24);
             rt.sizeDelta = new Vector2(400, 50);
-            label.font = font;
-            label.fontSize = 26;
+            MuseumStyle.OnScene(label, fonts);
+            label.fontSize = 24;
             label.alignment = TextAlignmentOptions.BottomLeft;
-            label.color = Color.white;
-            label.outlineWidth = 0.2f;
-            label.outlineColor = new Color32(0, 0, 0, 200);
             label.text = HintText;
             label.raycastTarget = false;
             return go;

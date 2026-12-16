@@ -69,6 +69,20 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void EveryTextIsSetInPlexWithoutAHardOutline()
+        {
+            // The museum's type (docs/superpowers/specs/2026-12-16-game-ui-design.md): IBM Plex everywhere; words
+            // over the scene get a soft shadow, never the white-on-black outline of a debug label.
+            var texts = Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.IsNotEmpty(texts);
+            foreach (var t in texts)
+            {
+                StringAssert.StartsWith("IBM Plex", t.font.faceInfo.familyName, t.name);
+                Assert.IsFalse(t.fontSharedMaterial.IsKeywordEnabled(TMPro.ShaderUtilities.Keyword_Outline), t.name + " has an outline");
+            }
+        }
+
+        [Test]
         public void NoNodeSeesOutOfTheMuseumAtBodyHeight()
         {
             // Openings onto the outside (the city balcony) are glazed: a player cannot walk or fall out.

@@ -18,18 +18,26 @@ namespace Museum.Live
         public static string Chip(bool online, string code) =>
             online && !string.IsNullOrEmpty(code) ? $"Code de visite : {code}" : Offline;
 
-        /// <summary>The hall panel: title, explanation, code, MCP URL and an example sentence (TextMeshPro rich text).</summary>
+        /// <summary>
+        /// The hall sign, set like a museum wayfinding sign (TextMeshPro rich text): the title, the explanation,
+        /// then small-capital labels over the code (large, letterspaced) and the MCP address, and the example
+        /// sentence in italics.
+        /// </summary>
         public static string Panel(bool online, string code, string serverUrl)
         {
             var live = online && !string.IsNullOrEmpty(code);
-            var codeLine = live ? $"<size=150%><b><noparse>{code}</noparse></b></size>" : Offline;
-            var text = $"<b><size=130%>{Title}</size></b>\n\n{Intro}\n\n" +
-                       $"Code de visite\n{codeLine}\n\n" +
-                       $"Serveur MCP\n<noparse>{McpUrl(serverUrl)}</noparse>";
+            var codeLine = live ? $"<size=175%><b><cspace=0.08em><noparse>{code}</noparse></cspace></b></size>" : Offline;
+            var text = $"<b><size=125%>{Title}</size></b>\n\n{Intro}\n\n" +
+                       $"{Label("Code de visite")}\n{codeLine}\n\n" +
+                       $"{Label("Serveur MCP")}\n<noparse>{McpUrl(serverUrl)}</noparse>";
             if (live)
                 text += $"\n\n<i>Essayez : « Mon code de visite est {code}. " +
                         "Emmène-moi voir l'exposition la plus ancienne du musée. »</i>";
             return text;
         }
+
+        /// <summary>A small-capital label, quieter than the text it introduces.</summary>
+        static string Label(string name) =>
+            $"<alpha=#A8><size=72%><cspace=0.14em>{name.ToUpperInvariant()}</cspace></size><alpha=#FF>";
     }
 }

@@ -48,6 +48,17 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void NoScreenSpaceAmbientOcclusion()
+        {
+            // The URP template's SSAO (blue noise, 30 cm radius) painted a grainy dark halo around every desk and
+            // plinth on PC; the lightmaps already carry the room's shading.
+            foreach (var path in new[] { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" })
+                foreach (var feature in AssetDatabase.LoadAllAssetsAtPath(path)
+                             .Where(o => o != null && o.GetType().Name == "ScreenSpaceAmbientOcclusion"))
+                    Assert.IsFalse(new SerializedObject(feature).FindProperty("m_Active").boolValue, path + ": SSAO is on");
+        }
+
+        [Test]
         public void SmoothMoveDarkensTheEdgesOfTheView()
         {
             var rig = All<XROrigin>().Single();

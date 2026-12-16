@@ -6,8 +6,10 @@ using UnityEngine.UI;
 namespace Museum.Sheets
 {
     /// <summary>
-    /// Exhibit sheet on a world-space canvas, 0.9 x 1.2 m, laid out like the site's sheet:
-    /// picture (or the year, large), room and year, title, authors, summary, "Le saviez-vous ?".
+    /// Exhibit sheet on a world-space canvas, 0.9 x 1.2 m, set like a museum wall label: picture (or the year,
+    /// large) full-bleed on top, the room colour as a bar along the left edge, then a small-capital line
+    /// "ROOM — YEAR", the title, the authors in italics, the summary, a hairline rule and "LE SAVIEZ-VOUS ?".
+    /// Type and space only: no pills, no tinted boxes (<see cref="MuseumStyle"/>).
     /// </summary>
     public class SheetPanel : MonoBehaviour
     {
@@ -21,13 +23,14 @@ namespace Museum.Sheets
         const float Side = 0.85f;           // from the exhibit to the panel centre, sideways
         const float CentreHeight = 1.45f;   // above the floor
 
-        static readonly Color Paper = Hex("#fbfaf7"), Ink = Hex("#2b2823"), Muted = Hex("#6b655c"), Stone = Hex("#efece6");
+        /// <summary>Width of the room colour bar along the left edge.</summary>
+        public const float AccentWidth = 12f;
 
         [SerializeField] RectTransform content;
         [SerializeField] Image visual;
         [SerializeField] RawImage picture;
         [SerializeField] TMP_Text bigYear, room, year, title, authors, summary, anecdoteTitle, anecdote;
-        [SerializeField] Image roomPill, anecdoteBox;
+        [SerializeField] Image accent;
 
         public string ShownItemId { get; private set; }
         public RectTransform ContentRect => content;
@@ -39,25 +42,24 @@ namespace Museum.Sheets
             gameObject.SetActive(true);
             ShownItemId = model.ItemId;
 
+            var roomInk = MuseumStyle.OnPaper(model.RoomColor);
+            accent.color = model.RoomColor;
             room.text = model.RoomName;
-            room.color = Color.Lerp(model.RoomColor, Ink, 0.25f);
-            roomPill.color = WithAlpha(model.RoomColor, 0.16f);
-            year.text = model.Year;
+            room.color = roomInk;
+            year.text = "— " + model.Year;
             title.text = model.Title;
             authors.text = model.Authors;
             summary.text = model.Summary;
             anecdoteTitle.text = model.AnecdoteTitle;
-            anecdoteTitle.color = Color.Lerp(model.RoomColor, Ink, 0.25f);
             anecdote.text = model.Anecdote;
-            anecdoteBox.color = WithAlpha(model.RoomColor, 0.1f);
 
-            visual.color = Color.Lerp(Stone, model.RoomColor, 0.14f);
+            visual.color = Color.Lerp(MuseumStyle.Paper, model.RoomColor, 0.1f);
             var texture = model.ImagePath == null ? null : Resources.Load<Texture2D>(model.ImagePath);
             picture.texture = texture;
             picture.gameObject.SetActive(texture != null);
             bigYear.gameObject.SetActive(texture == null);
             bigYear.text = model.Year;
-            bigYear.color = Color.Lerp(model.RoomColor, Ink, 0.3f);
+            bigYear.color = roomInk;
 
             // Nested layouts (pill in row in body) need the texts measured first: two passes.
             foreach (var text in content.GetComponentsInChildren<TMP_Text>()) text.ForceMeshUpdate();
@@ -132,7 +134,7 @@ namespace Museum.Sheets
             rt.localScale = Vector3.one / PixelsPerMetre;
             var panel = go.GetComponent<SheetPanel>();
 
-            Stretch(Add<Image>("Background", rt)).GetComponent<Image>().color = Paper;
+            Stretch(Add<Image>("Background", rt)).GetComponent<Image>().color = MuseumStyle.Paper;
 
             panel.content = Stretch(New("Content", rt));
             var column = panel.content.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -141,51 +143,58 @@ namespace Museum.Sheets
             var visualRt = New("Visual", panel.content);
             panel.visual = visualRt.gameObject.AddComponent<Image>();
             var visualSize = visualRt.gameObject.AddComponent<LayoutElement>();
-            visualSize.minHeight = 260;
-            visualSize.preferredHeight = 480;   // grows to fill: the longest texts need ~685 px of body
+            visualSize.minHeight = 240;
+            visualSize.preferredHeight = 480;   // grows to fill: the longest texts need ~700 px of body
             visualSize.flexibleHeight = 1;
             panel.picture = Stretch(Add<RawImage>("Picture", visualRt)).GetComponent<RawImage>();
-            panel.bigYear = Text(Stretch(New("BigYear", visualRt)), fonts.Bold, 120, Ink);
-            panel.bigYear.alignment = TextAlignmentOptions.Center;
-            panel.bigYear.characterSpacing = -2;
+            panel.bigYear = Text(New("BigYear", visualRt), fonts.SerifBold, 150, MuseumStyle.Ink);
+            Inset(panel.bigYear.rectTransform, 52, 28);
+            panel.bigYear.alignment = TextAlignmentOptions.BottomLeft;
+            panel.bigYear.characterSpacing = -3;
 
             var body = New("Body", panel.content);
             var bodyColumn = body.gameObject.AddComponent<VerticalLayoutGroup>();
             Controls(bodyColumn);
-            bodyColumn.padding = new RectOffset(40, 40, 26, 36);
-            bodyColumn.spacing = 12;
+            bodyColumn.padding = new RectOffset(52, 48, 30, 40);
+            bodyColumn.spacing = 10;
 
             var meta = New("Meta", body);
             var row = meta.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.childControlWidth = row.childControlHeight = true;
             row.childForceExpandWidth = row.childForceExpandHeight = false;
             row.childAlignment = TextAnchor.MiddleLeft;
-            row.spacing = 12;
-            var pill = New("Room", meta);
-            panel.roomPill = pill.gameObject.AddComponent<Image>();
-            var pillRow = pill.gameObject.AddComponent<HorizontalLayoutGroup>();
-            pillRow.childControlWidth = pillRow.childControlHeight = true;
-            pillRow.childForceExpandWidth = pillRow.childForceExpandHeight = false;   // else the pill stretches the row
-            pillRow.padding = new RectOffset(14, 14, 4, 4);
-            panel.room = Text(New("RoomName", pill), fonts.SemiBold, 19, Ink);
+            row.spacing = 10;
+            panel.room = MuseumStyle.Caps(Text(New("Room", meta), fonts.SansBold, 17, MuseumStyle.Ink));
             panel.room.textWrappingMode = TextWrappingModes.NoWrap;
-            panel.year = Text(New("Year", meta), fonts.SemiBold, 19, Muted);
+            panel.year = MuseumStyle.Caps(Text(New("Year", meta), fonts.Sans, 17, MuseumStyle.Quiet));
             panel.year.textWrappingMode = TextWrappingModes.NoWrap;
 
-            panel.title = Text(New("Title", body), fonts.Bold, 38, Ink);
-            panel.title.lineSpacing = -8;
-            panel.authors = Text(New("Authors", body), fonts.Regular, 21, Muted);
-            panel.summary = Text(New("Summary", body), fonts.Regular, 23, Ink);
-            panel.summary.lineSpacing = 4;
+            panel.title = Text(New("Title", body), fonts.SerifBold, 38, MuseumStyle.Ink);
+            panel.title.lineSpacing = -6;
+            panel.authors = Text(New("Authors", body), fonts.SerifItalic, 20, MuseumStyle.Quiet);
+            panel.summary = Text(New("Summary", body), fonts.Serif, 21, MuseumStyle.Ink);
+            panel.summary.lineSpacing = 6;
 
             var box = New("Anecdote", body);
-            panel.anecdoteBox = box.gameObject.AddComponent<Image>();
             var boxColumn = box.gameObject.AddComponent<VerticalLayoutGroup>();
             Controls(boxColumn);
-            boxColumn.padding = new RectOffset(20, 20, 14, 16);
-            boxColumn.spacing = 4;
-            panel.anecdoteTitle = Text(New("AnecdoteTitle", box), fonts.SemiBold, 21, Ink);
-            panel.anecdote = Text(New("AnecdoteText", box), fonts.Regular, 21, Ink);
+            boxColumn.padding = new RectOffset(0, 0, 8, 0);
+            boxColumn.spacing = 6;
+            var rule = New("Rule", box);
+            rule.gameObject.AddComponent<Image>().color = MuseumStyle.Rule;
+            rule.gameObject.AddComponent<LayoutElement>().minHeight = 1.5f;
+            panel.anecdoteTitle = MuseumStyle.Caps(Text(New("AnecdoteTitle", box), fonts.SansBold, 16, MuseumStyle.Ink));
+            panel.anecdote = Text(New("AnecdoteText", box), fonts.Serif, 20, MuseumStyle.Ink);
+            panel.anecdote.lineSpacing = 4;
+
+            // The room colour, last so it draws over the picture's left edge.
+            var accentRt = New("Accent", rt);
+            accentRt.anchorMin = new Vector2(0, 0);
+            accentRt.anchorMax = new Vector2(0, 1);
+            accentRt.pivot = new Vector2(0, 0.5f);
+            accentRt.offsetMin = Vector2.zero;
+            accentRt.offsetMax = new Vector2(AccentWidth, 0);
+            panel.accent = accentRt.gameObject.AddComponent<Image>();
 
             go.SetActive(false);
             return panel;
@@ -232,8 +241,12 @@ namespace Museum.Sheets
             return text;
         }
 
-        static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
-
-        static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
+        static void Inset(RectTransform rt, float x, float y)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(x, y);
+            rt.offsetMax = new Vector2(-x, -y);
+        }
     }
 }

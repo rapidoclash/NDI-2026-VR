@@ -1,3 +1,4 @@
+using Museum.Sheets;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -88,16 +89,13 @@ namespace Museum.Player
         public static readonly Vector3 HintOffset = new Vector3(0f, 0.09f, -0.02f);
 
         /// <summary>The hint label, child of <paramref name="hand"/> at <see cref="HintOffset"/> (inactive).</summary>
-        public static TextMeshPro CreateHint(TMP_FontAsset font, Transform hand)
+        public static TextMeshPro CreateHint(SheetFonts fonts, Transform hand)
         {
             var label = new GameObject("LocomotionHint", typeof(RectTransform)).AddComponent<TextMeshPro>();
             label.transform.SetParent(hand, false);
             label.transform.localPosition = HintOffset;
             label.rectTransform.sizeDelta = new Vector2(0.28f, 0.07f);
-            label.font = font;
-            label.color = Color.white;
-            label.outlineWidth = 0.2f;
-            label.outlineColor = new Color32(0, 0, 0, 220);
+            MuseumStyle.OnScene(label, fonts);
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;

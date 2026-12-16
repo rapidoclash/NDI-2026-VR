@@ -146,7 +146,7 @@ namespace Museum.Editor
             var fonts = SheetSetup.LoadFonts();
             var interactor = new GameObject("Exhibits").AddComponent<ExhibitInteractor>();
             interactor.Panel = SheetPanel.Create(fonts);
-            interactor.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold);
+            interactor.Hint = ExhibitInteractor.CreateHint(fonts);
             var mode = AddPlayers(content, interactor, fonts);
             var travel = AddPlan(mode, interactor, fonts);
             var slot = AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
@@ -209,7 +209,7 @@ namespace Museum.Editor
             mode.XrPointer = ray.GetOrCreateRayOrigin();
             mode.XrSheetHand = locomotion.Controllers.Single(c => c.name == "Left Controller").transform;
             locomotion.Head = mode.XrEye.transform;
-            locomotion.Hint = LocomotionSettings.CreateHint(fonts.SemiBold, mode.XrSheetHand);
+            locomotion.Hint = LocomotionSettings.CreateHint(fonts, mode.XrSheetHand);
             // The asset may list a reference more than once (one per load): any of them points at the action.
             mode.XrActivate = AssetDatabase.LoadAllAssetsAtPath(XrActionsPath).OfType<InputActionReference>()
                                   .FirstOrDefault(r => r.action.actionMap.name == "XRI Right Interaction" && r.action.name == "Activate")
@@ -259,7 +259,7 @@ namespace Museum.Editor
             toggle.PlanAction = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath).OfType<InputActionReference>()
                                     .FirstOrDefault(r => r.action.actionMap.name == "Player" && r.action.name == "Plan")
                                 ?? throw new MuseumDataException($"{InputActionsPath}: action Player/Plan missing");
-            toggle.Hint = PlanToggle.CreateHint(fonts.SemiBold);
+            toggle.Hint = PlanToggle.CreateHint(fonts);
 
             var wrist = new GameObject("WristPlan").AddComponent<WristPlan>();
             wrist.Fonts = fonts;
@@ -320,8 +320,9 @@ namespace Museum.Editor
                 machine.Reels[1].position + facing * MessageForward + Vector3.down * MessageDrop,
                 Quaternion.LookRotation(-facing, Vector3.up));
             message.rectTransform.sizeDelta = new Vector2(0.6f, 0.06f);
-            message.font = fonts.Bold;
-            message.color = new Color32(0xff, 0xbf, 0x33, 0xff);
+            message.font = fonts.SansBold;
+            message.color = new Color32(0xff, 0xbf, 0x33, 0xff);   // the cabinet's lamp amber
+            MuseumStyle.Caps(message);
             message.alignment = TextAlignmentOptions.Center;
             message.textWrappingMode = TextWrappingModes.NoWrap;
             message.enableAutoSizing = true;
@@ -329,7 +330,7 @@ namespace Museum.Editor
             message.fontSizeMax = 0.35f;
             message.text = SlotGame.Rest;
             machine.Message = message;
-            machine.Hint = ExhibitInteractor.CreateHint(fonts.SemiBold, SlotMachine.HintText);
+            machine.Hint = ExhibitInteractor.CreateHint(fonts, SlotMachine.HintText);
 
             var probes = new GameObject("SlotProbes").AddComponent<LightProbeGroup>();
             probes.transform.SetParent(machine.transform, false);
@@ -388,17 +389,17 @@ namespace Museum.Editor
             var xrPanel = guide.AddComponent<XrGuidePanel>();
             xrPanel.Voice = voice;
             xrPanel.Head = mode.XrEye.transform;
-            xrPanel.Label = XrGuidePanel.CreateLabel(fonts.SemiBold, right.transform);
+            xrPanel.Label = XrGuidePanel.CreateLabel(fonts, right.transform);
         }
 
         /// <summary>Goal 5: the visit code, for the player's own AI assistant (left controller in XR, top left on PC).</summary>
         static void AddVisitCode(MuseumContent content, VisitSession session, PlayerMode mode, SheetFonts fonts)
         {
             var root = new GameObject("VisitCode");
-            var screen = VisitCodeLabel.CreateOnScreen(fonts.SemiBold, root.transform);
+            var screen = VisitCodeLabel.CreateOnScreen(fonts, root.transform);
             screen.Session = session;
             var hand = Object.FindObjectsByType<LocomotionSettings>(FindObjectsInactive.Include).Single().Hint.transform.parent;
-            var controller = VisitCodeLabel.CreateOnController(fonts.SemiBold, hand, mode.XrEye.transform);
+            var controller = VisitCodeLabel.CreateOnController(fonts, hand, mode.XrEye.transform);
             controller.Session = session;
             AddVisitCodePanel(content, session, fonts);
         }
@@ -424,7 +425,7 @@ namespace Museum.Editor
             panel.transform.SetParent(hall, false);
             panel.transform.SetPositionAndRotation(pose.position, pose.rotation);
             var material = Generated("VisitCodePanel.mat", "Universal Render Pipeline/Unlit");
-            material.SetColor("_BaseColor", new Color(0.06f, 0.07f, 0.09f));
+            material.SetColor("_BaseColor", MuseumStyle.Enamel);   // a dark enamel wayfinding sign
             // A board (seen from both sides) on a post down to the floor; solid, like every room mesh.
             void Part(string name, PrimitiveType type, Vector3 position, Vector3 scale, float yaw)
             {
@@ -446,10 +447,11 @@ namespace Museum.Editor
 
             var text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshPro>();
             text.transform.SetParent(panel.transform, false);
-            text.rectTransform.sizeDelta = new Vector2(1.08f, 0.8f);
-            text.font = fonts.SemiBold;
-            text.color = Color.white;
-            text.alignment = TextAlignmentOptions.Center;
+            text.rectTransform.sizeDelta = new Vector2(1.04f, 0.76f);
+            text.font = fonts.Sans;
+            text.color = MuseumStyle.Cream;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.lineSpacing = 4;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.enableAutoSizing = true;
             text.fontSizeMin = 0.2f;
