@@ -152,6 +152,7 @@ namespace Museum.Editor
             var slot = AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
             var session = AddLive(travel, interactor, slot);
             AddGuide(session, mode, interactor, fonts);
+            AddVisitCode(content, session, mode, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -388,6 +389,76 @@ namespace Museum.Editor
             xrPanel.Voice = voice;
             xrPanel.Head = mode.XrEye.transform;
             xrPanel.Label = XrGuidePanel.CreateLabel(fonts.SemiBold, right.transform);
+        }
+
+        /// <summary>Goal 5: the visit code, for the player's own AI assistant (left controller in XR, top left on PC).</summary>
+        static void AddVisitCode(MuseumContent content, VisitSession session, PlayerMode mode, SheetFonts fonts)
+        {
+            var root = new GameObject("VisitCode");
+            var screen = VisitCodeLabel.CreateOnScreen(fonts.SemiBold, root.transform);
+            screen.Session = session;
+            var hand = Object.FindObjectsByType<LocomotionSettings>(FindObjectsInactive.Include).Single().Hint.transform.parent;
+            var controller = VisitCodeLabel.CreateOnController(fonts.SemiBold, hand, mode.XrEye.transform);
+            controller.Session = session;
+            AddVisitCodePanel(content, session, fonts);
+        }
+
+        /// <summary>The hall's sign that explains the visit code, on a post near the start node, clear of the ways out.</summary>
+        static void AddVisitCodePanel(MuseumContent content, VisitSession session, SheetFonts fonts)
+        {
+            var start = Object.FindObjectsByType<NodeAnchor>(FindObjectsInactive.Include)
+                .Single(n => n.NodeId == content.Meta.StartNode);
+            var hall = start.GetComponentInParent<RoomGeometry>().transform;
+            var avoid = hall.GetComponentsInChildren<ExhibitAnchor>(true).Select(a => a.transform.position)
+                .Concat(hall.GetComponentsInChildren<NodeAnchor>(true).Select(a => a.transform.position))
+                .Concat(content.GetNode(start.NodeId).Links.Select(l => Object.FindObjectsByType<NodeAnchor>(FindObjectsInactive.Include)
+                    .Single(n => n.NodeId == l.To).transform.position))   // exits, even in the next room
+                .Concat(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).Where(t => t.name == "slot")
+                    .Select(t => t.position))
+                .ToList();
+            Physics.SyncTransforms();
+            var pose = PanelSpot.Choose(Spawn.At(start), avoid)
+                       ?? throw new MuseumDataException("visit code panel: no clear spot around the start node");
+
+            var panel = new GameObject("VisitCodePanel");
+            panel.transform.SetParent(hall, false);
+            panel.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            var material = Generated("VisitCodePanel.mat", "Universal Render Pipeline/Unlit");
+            material.SetColor("_BaseColor", new Color(0.06f, 0.07f, 0.09f));
+            // A board (seen from both sides) on a post down to the floor; solid, like every room mesh.
+            void Part(string name, PrimitiveType type, Vector3 position, Vector3 scale, float yaw)
+            {
+                var part = GameObject.CreatePrimitive(type);
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+                part.AddComponent<MeshCollider>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
+                part.name = name;
+                part.transform.SetParent(panel.transform, false);
+                part.transform.localPosition = position;
+                part.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                part.transform.localScale = scale;
+                part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            }
+            Part("Board", PrimitiveType.Quad, new Vector3(0, 0, 0.01f), new Vector3(1.2f, 0.9f, 1), 0);
+            Part("Back", PrimitiveType.Quad, new Vector3(0, 0, 0.012f), new Vector3(1.2f, 0.9f, 1), 180);
+            var postHeight = PanelSpot.EyeHeight - 0.45f;
+            Part("Post", PrimitiveType.Cylinder, new Vector3(0, -0.45f - postHeight / 2, 0.03f),
+                 new Vector3(0.05f, postHeight / 2, 0.05f), 0);
+
+            var text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            text.transform.SetParent(panel.transform, false);
+            text.rectTransform.sizeDelta = new Vector2(1.08f, 0.8f);
+            text.font = fonts.SemiBold;
+            text.color = Color.white;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 0.2f;
+            text.fontSizeMax = 0.6f;
+            var label = text.gameObject.AddComponent<VisitCodeLabel>();
+            label.Label = text;
+            label.Kind = VisitCodeLabel.Style.Panel;
+            label.Session = session;
+            label.Refresh(false, null, ServerSettings.Current);
         }
 
         static InputActionReference Action(string name) =>
