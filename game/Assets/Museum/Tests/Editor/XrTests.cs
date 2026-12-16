@@ -9,6 +9,8 @@ using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 namespace Museum.Tests
@@ -40,6 +42,18 @@ namespace Museum.Tests
                 Assert.AreEqual(SceneBuilder.TeleportInteractionLayer, area.interactionLayers.value, f.name);
             }
             Assert.IsFalse(All<TeleportationArea>().Any(a => !a.name.EndsWith("_sol")));
+        }
+
+        [Test]
+        public void SmoothMoveDarkensTheEdgesOfTheView()
+        {
+            var rig = All<XROrigin>().Single();
+            var vignette = rig.GetComponentsInChildren<TunnelingVignetteController>(true).Single();
+            Assert.AreEqual(rig.Camera.transform, vignette.transform.parent, "the vignette follows the head");
+            var move = rig.GetComponentsInChildren<ContinuousMoveProvider>(true).Single();
+            var provider = vignette.locomotionVignetteProviders.Single();
+            Assert.AreEqual(move, provider.locomotionProvider);
+            Assert.IsTrue(provider.enabled);
         }
 
         [Test]

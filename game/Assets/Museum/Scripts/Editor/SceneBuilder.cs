@@ -19,6 +19,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
@@ -40,6 +42,7 @@ namespace Museum.Editor
         public const string LightingPath = "Assets/Museum/Scenes/Museum.lighting";
         const string XrSamplePath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets";
         public const string XrRigPath = XrSamplePath + "/Prefabs/XR Origin (XR Rig).prefab";
+        const string VignettePath = XrSamplePath + "/TunnelingVignette/TunnelingVignette.prefab";
         const string XrActionsPath = XrSamplePath + "/XRI Default Input Actions.inputactions";
         /// <summary>Interaction layer 31, "Teleport" in XRI, the one of the starter rig's teleport interactor.</summary>
         public const int TeleportInteractionLayer = 1 << 31;
@@ -172,6 +175,7 @@ namespace Museum.Editor
             mode.Pc = pc;
             mode.Xr = rig;
             mode.XrEye = rig.GetComponentsInChildren<Camera>(true).Single();
+            AddVignette(rig, mode.XrEye.transform);
             // The visible ray starts at the aim pose, not at the controller (grip) pose: point from there.
             var right = locomotion.Controllers.Single(c => c.name == "Right Controller");
             IXRRayProvider ray = right.GetComponentInChildren<NearFarInteractor>(true)
@@ -188,6 +192,21 @@ namespace Museum.Editor
             pc.gameObject.SetActive(false);
             rig.SetActive(false);
             return mode;
+        }
+
+        /// <summary>
+        /// Comfort: the XRI tunneling vignette on the head darkens the edges of the view while the
+        /// stick moves the player (smooth mode). Turning is by snaps, teleport and plan travel fade.
+        /// </summary>
+        static void AddVignette(GameObject rig, Transform head)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(VignettePath)
+                        ?? throw new MuseumDataException($"{VignettePath} missing: run Museum/Setup/XR");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, head);
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var move = rig.GetComponentsInChildren<ContinuousMoveProvider>(true).Single();
+            go.GetComponent<TunnelingVignetteController>().locomotionVignetteProviders =
+                new List<LocomotionVignetteProvider> { new() { locomotionProvider = move, enabled = true } };
         }
 
         /// <summary>
