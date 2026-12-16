@@ -82,3 +82,18 @@ looking at a watch, shows the plan on it: the right hand points a position, the 
 travels there (fade to black and back); lowering the wrist hides it. The slot machine's lever ball is grabbed with the grip
 (near or far) and pulled down: let go past 60 % of its travel, it plays. The left menu button switches to smooth
 movement with the sticks, kept between visits (`museum.smoothLocomotion`).
+A label above the left controller names the current mode and the menu button, for a few seconds at start and after
+each switch.
+
+AI guide (goal 4, [design](../docs/superpowers/specs/2026-12-15-game-guide-design.md)): the game is a client of the
+museum server, like the site. At start it gets a visit (`POST /api/visits`, code kept in `PlayerPrefs`), reports what
+the player sees (node, open sheet, view yaw in the data's frame) and carries out the guide's orders (move, open a sheet,
+play the slot machine). The server URL is `http://localhost:3000` unless the player is started with
+`-museum-server=<url>`; the build holds no AI key, model or prompt. Without a server the game plays as before and the
+guide's controls say « Guide indisponible ».
+
+- PC: G opens the chat on the right (Enter sends, Escape closes; while it is open the keys only type). Hold V to talk,
+  release to send; the line at the bottom left shows « À l'écoute… » then « Le guide répond… ».
+- XR: hold B (right controller) to talk; a label above the right controller shows what was heard and the answer.
+- Local stack to try it: [`docs/voice.md`](../docs/voice.md), "Light, on any PC" (Ollama `museum-guide`, speaches in
+  Docker, `npm run dev:server` with `.env`).

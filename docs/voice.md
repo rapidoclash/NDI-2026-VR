@@ -127,6 +127,8 @@ can come from visitors.
 
 ## Voice protocol (for the Unity client)
 
+The game's client is `game/Assets/Museum/Scripts/Guide/VoiceLink.cs` (push-to-talk, Light tier only).
+
 `GET /api/visits/:code/voice`, WebSocket.
 
 - **Binary frames**: PCM, 16-bit little-endian, mono, 24 000 Hz. Up: microphone (20 ms frames recommended, at most
