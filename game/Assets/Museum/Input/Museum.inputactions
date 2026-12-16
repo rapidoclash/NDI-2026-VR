@@ -11,7 +11,9 @@
                 { "name": "Run", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f04", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "FreeCursor", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f05", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "CaptureCursor", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f06", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Plan", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f07", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Plan", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f07", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Chat", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f08", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Talk", "type": "Button", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f09", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "WASD", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f10", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
@@ -28,7 +30,9 @@
                 { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f31", "path": "<Keyboard>/shift", "interactions": "", "processors": "", "groups": "", "action": "Run", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f32", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "", "action": "FreeCursor", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f33", "path": "<Mouse>/leftButton", "interactions": "", "processors": "", "groups": "", "action": "CaptureCursor", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f34", "path": "<Keyboard>/#(M)", "interactions": "", "processors": "", "groups": "", "action": "Plan", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f34", "path": "<Keyboard>/#(M)", "interactions": "", "processors": "", "groups": "", "action": "Plan", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f48", "path": "<Keyboard>/g", "interactions": "", "processors": "", "groups": "", "action": "Chat", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f1d2a4e-6a8e-4d6a-9a63-0c7b6a1e2f49", "path": "<Keyboard>/v", "interactions": "", "processors": "", "groups": "", "action": "Talk", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

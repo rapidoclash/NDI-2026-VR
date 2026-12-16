@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Museum.Data;
+using Museum.Guide;
 using Museum.Live;
 using Museum.Plan;
 using Museum.Player;
@@ -134,7 +135,8 @@ namespace Museum.Editor
             var mode = AddPlayers(content, interactor, fonts);
             var travel = AddPlan(mode, interactor, fonts);
             var slot = AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
-            AddLive(travel, interactor, slot);
+            var session = AddLive(travel, interactor, slot);
+            AddGuide(session, mode, interactor, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -303,7 +305,7 @@ namespace Museum.Editor
         /// The link to the museum server's visit: the session (code, event channel), the view reports and the runner of
         /// the guide's orders. All of them stay quiet when no server answers.
         /// </summary>
-        static void AddLive(NodeTravel travel, ExhibitInteractor interactor, SlotMachine slot)
+        static VisitSession AddLive(NodeTravel travel, ExhibitInteractor interactor, SlotMachine slot)
         {
             var live = new GameObject("Live");
             var session = live.AddComponent<VisitSession>();
@@ -316,7 +318,26 @@ namespace Museum.Editor
             runner.Travel = travel;
             runner.Exhibits = interactor;
             runner.Slot = slot;
+            return session;
         }
+
+        /// <summary>The AI guide: the text chat and its PC panel (G), sharing the visit's session.</summary>
+        static void AddGuide(VisitSession session, PlayerMode mode, ExhibitInteractor interactor, SheetFonts fonts)
+        {
+            var guide = new GameObject("Guide");
+            var chat = guide.AddComponent<GuideChat>();
+            chat.Session = session;
+            var panel = ChatPanel.Create(guide, fonts);
+            panel.Chat = chat;
+            panel.Pc = mode.Pc;
+            panel.Exhibits = interactor;
+            panel.ChatAction = Action("Chat");
+        }
+
+        static InputActionReference Action(string name) =>
+            AssetDatabase.LoadAllAssetsAtPath(InputActionsPath).OfType<InputActionReference>()
+                .FirstOrDefault(r => r.action.actionMap.name == "Player" && r.action.name == name)
+            ?? throw new MuseumDataException($"{InputActionsPath}: action Player/{name} missing");
 
         /// <summary>In front of the middle reel and below it: the message line on the cabinet's face.</summary>
         const float MessageForward = 0.17f, MessageDrop = 0.22f;
