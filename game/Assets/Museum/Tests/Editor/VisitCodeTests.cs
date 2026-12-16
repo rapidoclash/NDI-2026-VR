@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using Museum.Data;
 using Museum.Editor;
 using Museum.Live;
 using Museum.Player;
+using Museum.World;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor.SceneManagement;
@@ -79,6 +81,37 @@ namespace Museum.Tests
             Assert.IsTrue(xr.gameObject.activeSelf);
             Assert.IsNotNull(xr.Head);
             Assert.IsNotNull(labels.Single(l => l.Label is TextMeshProUGUI).GetComponentInParent<Canvas>(true));
+        }
+
+        [Test]
+        public void HallPanelStaysClear()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var panel = All<VisitCodeLabel>().Single(l => l.Kind == VisitCodeLabel.Style.Panel);
+            var content = MuseumLoader.LoadFromResources();
+            var start = All<NodeAnchor>().Single(n => n.NodeId == content.Meta.StartNode);
+            var hall = start.GetComponentInParent<RoomGeometry>();
+            Assert.AreSame(hall, panel.GetComponentInParent<RoomGeometry>());
+            var p = panel.transform.position;
+            var flat = new Vector3(p.x - start.transform.position.x, 0, p.z - start.transform.position.z);
+            Assert.That(flat.magnitude, Is.InRange(PanelSpot.MinDistance, PanelSpot.MaxDistance));
+            Assert.Greater(Vector3.Dot(panel.transform.forward, flat.normalized), 0.5f, "text faces the start position");
+            var look = Vector3.ProjectOnPlane(Spawn.At(start).rotation * Vector3.forward, Vector3.up).normalized;
+            Assert.Greater(Vector3.Dot(look, flat.normalized), 0.3f, "in front of the player on arrival");
+            foreach (var a in hall.GetComponentsInChildren<ExhibitAnchor>(true).Select(x => x.transform.position)
+                         .Concat(hall.GetComponentsInChildren<NodeAnchor>(true).Select(x => x.transform.position))
+                         .Concat(content.GetNode(start.NodeId).Links.Select(l => All<NodeAnchor>().Single(n => n.NodeId == l.To).transform.position))
+                         .Append(GameObject.Find("slot").transform.position))
+            {
+                Assert.GreaterOrEqual(Vector2.Distance(new Vector2(p.x, p.z), new Vector2(a.x, a.z)), PanelSpot.Clearance);
+                // Not on the way (nor the sight line) from the start to an exit, an exhibit or the slot machine.
+                var s0 = new Vector2(start.transform.position.x, start.transform.position.z);
+                var s1 = new Vector2(a.x, a.z);
+                if ((s1 - s0).sqrMagnitude < 0.01f) continue;
+                var t = Mathf.Clamp01(Vector2.Dot(new Vector2(p.x, p.z) - s0, s1 - s0) / (s1 - s0).sqrMagnitude);
+                Assert.GreaterOrEqual(Vector2.Distance(new Vector2(p.x, p.z), s0 + t * (s1 - s0)), PanelSpot.Clearance, $"on the way to {a}");
+            }
+            Assert.AreSame(All<VisitSession>().Single(), panel.Session);
         }
 
         static List<T> All<T>() where T : Object =>

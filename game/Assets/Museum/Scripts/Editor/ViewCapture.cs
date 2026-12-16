@@ -152,6 +152,38 @@ namespace Museum.Editor
             }
         }
 
+        /// <summary>The hall's visit code sign, seen from the start node (as a player arriving), with an example code.</summary>
+        public static void CaptureVisitCodeOnly()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
+            Directory.CreateDirectory(folder);
+            var camera = new GameObject("CaptureCamera").AddComponent<Camera>();
+            camera.fieldOfView = 70;
+            camera.nearClipPlane = 0.05f;
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                var label = Object.FindObjectsByType<Museum.Live.VisitCodeLabel>(FindObjectsInactive.Include)
+                    .Single(l => l.Kind == Museum.Live.VisitCodeLabel.Style.Panel);
+                label.Refresh(true, "MUSE-K7HY-PCPW", "http://localhost:3000");
+                label.Label.ForceMeshUpdate();
+                var content = MuseumLoader.LoadFromResources();
+                var start = Object.FindObjectsByType<NodeAnchor>(FindObjectsInactive.Include)
+                    .Single(n => n.NodeId == content.Meta.StartNode);
+                var eye = start.transform.position + Vector3.up * Eye;
+                var sign = label.transform.position;
+                Shoot(camera, target, eye, sign - eye, Path.Combine(folder, "visit-code.png"));
+                var wide = Spawn.At(start).rotation * Vector3.forward;
+                Shoot(camera, target, eye, wide, Path.Combine(folder, "visit-code-start.png"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+                target.Release();
+            }
+        }
+
         static int CaptureSlot(Camera camera, RenderTexture target, string folder)
         {
             var machine = Object.FindObjectsByType<SlotMachine>(FindObjectsInactive.Include).SingleOrDefault();
