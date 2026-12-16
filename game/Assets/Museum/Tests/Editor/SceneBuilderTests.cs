@@ -83,6 +83,39 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void NoNodeSeesOutOfTheMuseumAtBodyHeight()
+        {
+            // Openings onto the outside (the city balcony) are glazed: a player cannot walk or fall out.
+            Physics.SyncTransforms();
+            var open = new System.Collections.Generic.List<string>();
+            foreach (var node in All<NodeAnchor>())
+                for (var height = 0.3f; height < 1.9f; height += 0.1f)
+                    for (var deg = 0; deg < 360; deg += 3)
+                    {
+                        var dir = Quaternion.Euler(0, deg, 0) * Vector3.forward;
+                        if (!Physics.Raycast(node.transform.position + Vector3.up * height, dir, 60f,
+                                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                            open.Add($"{node.NodeId} {height:0.0} m {deg}°");
+                    }
+            CollectionAssert.IsEmpty(open);
+        }
+
+        [Test]
+        public void GlassIsTransparent()
+        {
+            var glazed = All<MeshRenderer>().Where(r => r.sharedMaterials.Any(m => m != null && m.name.StartsWith("glass", System.StringComparison.OrdinalIgnoreCase))).ToArray();
+            Assert.IsNotEmpty(glazed, "the city balcony pane");
+            foreach (var r in glazed)
+            {
+                var m = r.sharedMaterials.Single(x => x != null && x.name.StartsWith("glass", System.StringComparison.OrdinalIgnoreCase));
+                Assert.AreEqual("Glass", m.name, r.name + " keeps the imported glass material");
+            }
+            var glass = All<MeshRenderer>().SelectMany(r => r.sharedMaterials).First(m => m != null && m.name == "Glass");
+            Assert.AreEqual(1f, glass.GetFloat("_Surface"), "transparent");
+            Assert.Less(glass.GetColor("_BaseColor").a, 0.5f);
+        }
+
+        [Test]
         public void FloorsAreOnTheFloorLayer()
         {
             var floor = LayerMask.NameToLayer(SceneBuilder.FloorLayer);

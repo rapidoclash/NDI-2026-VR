@@ -21,6 +21,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
@@ -42,6 +45,7 @@ namespace Museum.Editor
         public const string LightingPath = "Assets/Museum/Scenes/Museum.lighting";
         const string XrSamplePath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets";
         public const string XrRigPath = XrSamplePath + "/Prefabs/XR Origin (XR Rig).prefab";
+        const string VignettePath = XrSamplePath + "/TunnelingVignette/TunnelingVignette.prefab";
         const string XrActionsPath = XrSamplePath + "/XRI Default Input Actions.inputactions";
         /// <summary>Interaction layer 31, "Teleport" in XRI, the one of the starter rig's teleport interactor.</summary>
         public const int TeleportInteractionLayer = 1 << 31;
@@ -79,6 +83,7 @@ namespace Museum.Editor
             RenderSettings.ambientLight = new Color(0.32f, 0.31f, 0.29f);
 
             var frame = FrameMaterial();
+            var glass = GlassMaterial();
             var facing = anchors.Rooms.Values.SelectMany(r => r.Anchors)
                 .Where(a => a.Kind == "item")
                 .ToDictionary(a => a.Id, a => Coordinates.YawDirection(a.Yaw));
@@ -103,6 +108,16 @@ namespace Museum.Editor
                     {
                         go.layer = floorLayer;
                         go.AddComponent<TeleportationArea>().interactionLayers = TeleportInteractionLayer;
+                    }
+                    if (IsGlass(go))
+                    {
+                        // Solid but see-through: no shadow in the bake, hides nothing from occlusion culling.
+                        var r = go.GetComponent<MeshRenderer>();
+                        r.sharedMaterials = r.sharedMaterials.Select(m => IsGlass(m) ? glass : m).ToArray();
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic |
+                            StaticEditorFlags.BatchingStatic);
+                        continue;
                     }
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI |
                         StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
@@ -172,11 +187,21 @@ namespace Museum.Editor
             var locomotion = rig.AddComponent<LocomotionSettings>();
             locomotion.Controllers = rig.GetComponentsInChildren<ControllerInputActionManager>(true);
             foreach (var c in locomotion.Controllers) c.smoothMotionEnabled = false; // teleport by default
+            // The starter teleport rays cast on Default, UI and layer 31 only: let them see the floors.
+            var floorMask = LayerMask.GetMask(FloorLayer);
+            foreach (var r in rig.GetComponentsInChildren<XRRayInteractor>(true)
+                         .Where(r => (r.interactionLayers.value & TeleportInteractionLayer) != 0))
+                r.raycastMask |= floorMask;
+            // The hands grab (near) and point (far) on Default only: let them reach the slot lever too.
+            var leverMask = 1 << ProjectTags.EnsureLayer(SlotMachine.LeverLayer);
+            foreach (var near in rig.GetComponentsInChildren<SphereInteractionCaster>(true)) near.physicsLayerMask |= leverMask;
+            foreach (var far in rig.GetComponentsInChildren<CurveInteractionCaster>(true)) far.raycastMask |= leverMask;
 
             var mode = new GameObject("Players").AddComponent<PlayerMode>();
             mode.Pc = pc;
             mode.Xr = rig;
             mode.XrEye = rig.GetComponentsInChildren<Camera>(true).Single();
+            AddVignette(rig, mode.XrEye.transform);
             // The visible ray starts at the aim pose, not at the controller (grip) pose: point from there.
             var right = locomotion.Controllers.Single(c => c.name == "Right Controller");
             IXRRayProvider ray = right.GetComponentInChildren<NearFarInteractor>(true)
@@ -193,6 +218,21 @@ namespace Museum.Editor
             pc.gameObject.SetActive(false);
             rig.SetActive(false);
             return mode;
+        }
+
+        /// <summary>
+        /// Comfort: the XRI tunneling vignette on the head darkens the edges of the view while the
+        /// stick moves the player (smooth mode). Turning is by snaps, teleport and plan travel fade.
+        /// </summary>
+        static void AddVignette(GameObject rig, Transform head)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(VignettePath)
+                        ?? throw new MuseumDataException($"{VignettePath} missing: run Museum/Setup/XR");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, head);
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var move = rig.GetComponentsInChildren<ContinuousMoveProvider>(true).Single();
+            go.GetComponent<TunnelingVignetteController>().locomotionVignetteProviders =
+                new List<LocomotionVignetteProvider> { new() { locomotionProvider = move, enabled = true } };
         }
 
         /// <summary>
@@ -542,6 +582,30 @@ namespace Museum.Editor
         {
             var material = Generated($"{item.Id}.mat", "Universal Render Pipeline/Unlit");
             material.SetTexture("_BaseMap", texture);
+            return material;
+        }
+
+        /// <summary>The export gives every glass object (the city balcony pane) a plain material named "glass".</summary>
+        static bool IsGlass(Material m) => m != null && m.name.StartsWith("glass", System.StringComparison.OrdinalIgnoreCase);
+        static bool IsGlass(GameObject go) =>
+            go.TryGetComponent<MeshRenderer>(out var r) && r.sharedMaterials.Any(IsGlass);
+
+        /// <summary>A clear, slightly tinted URP glass, alpha blended.</summary>
+        static Material GlassMaterial()
+        {
+            var material = Generated("Glass.mat", "Universal Render Pipeline/Lit");
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetColor("_BaseColor", new Color(0.85f, 0.93f, 0.95f, 0.12f));
+            material.SetFloat("_Smoothness", 0.95f);
             return material;
         }
 

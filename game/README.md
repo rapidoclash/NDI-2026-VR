@@ -81,7 +81,8 @@ closes it when pointing at nothing). Turning the left wrist towards the face, li
 looking at a watch, shows the plan on it: the right hand points a position, the trigger
 travels there (fade to black and back); lowering the wrist hides it. The slot machine's lever ball is grabbed with the grip
 (near or far) and pulled down: let go past 60 % of its travel, it plays. The left menu button switches to smooth
-movement with the sticks, kept between visits (`museum.smoothLocomotion`).
+movement with the sticks, kept between visits (`museum.smoothLocomotion`). While the stick moves the player, the edges of the view
+darken (XRI tunneling vignette on the head) against motion sickness.
 A label above the left controller names the current mode and the menu button, for a few seconds at start and after
 each switch.
 

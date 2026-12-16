@@ -3,12 +3,17 @@ using Museum.Data;
 using Museum.Editor;
 using Museum.Player;
 using Museum.Sheets;
+using Museum.Slot;
 using Museum.World;
 using NUnit.Framework;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 namespace Museum.Tests
@@ -51,6 +56,56 @@ namespace Museum.Tests
                 foreach (var feature in AssetDatabase.LoadAllAssetsAtPath(path)
                              .Where(o => o != null && o.GetType().Name == "ScreenSpaceAmbientOcclusion"))
                     Assert.IsFalse(new SerializedObject(feature).FindProperty("m_Active").boolValue, path + ": SSAO is on");
+        }
+
+        [Test]
+        public void SmoothMoveDarkensTheEdgesOfTheView()
+        {
+            var rig = All<XROrigin>().Single();
+            var vignette = rig.GetComponentsInChildren<TunnelingVignetteController>(true).Single();
+            Assert.AreEqual(rig.Camera.transform, vignette.transform.parent, "the vignette follows the head");
+            var move = rig.GetComponentsInChildren<ContinuousMoveProvider>(true).Single();
+            var provider = vignette.locomotionVignetteProviders.Single();
+            Assert.AreEqual(move, provider.locomotionProvider);
+            Assert.IsTrue(provider.enabled);
+        }
+
+        [Test]
+        public void TeleportRaysSeeTheFloor()
+        {
+            // The starter rig's teleport rays only cast on some physics layers: the floors must be on one of them.
+            var rays = All<XRRayInteractor>()
+                .Where(r => (r.interactionLayers.value & SceneBuilder.TeleportInteractionLayer) != 0).ToArray();
+            Assert.AreEqual(2, rays.Length, "one teleport ray per hand");
+            var start = All<NodeAnchor>().Single(n => n.NodeId == content.Meta.StartNode).transform.position;
+            Physics.SyncTransforms();
+            foreach (var ray in rays)
+            {
+                Assert.IsTrue(Physics.Raycast(start + Vector3.up * 1.5f, Vector3.down, out var hit, 5f,
+                    ray.raycastMask, QueryTriggerInteraction.Ignore), ray.name + ": no hit below the start node");
+                Assert.IsNotNull(hit.collider.GetComponent<TeleportationArea>(), ray.name + " hits " + hit.collider.name);
+            }
+        }
+
+        [Test]
+        public void BothHandsReachTheSlotLever()
+        {
+            // The starter hands only cast on some physics layers: the lever has its own layer.
+            var lever = All<SlotMachine>().Single().Lever;
+            var colliders = lever.GetComponentsInChildren<Collider>(true);
+            Assert.IsNotEmpty(colliders);
+            var hands = All<NearFarInteractor>();
+            Assert.AreEqual(2, hands.Length, "one near-far interactor per hand");
+            foreach (var hand in hands)
+            {
+                var near = hand.GetComponentInChildren<SphereInteractionCaster>(true);
+                var far = hand.GetComponentInChildren<CurveInteractionCaster>(true);
+                foreach (var c in colliders)
+                {
+                    Assert.AreNotEqual(0, near.physicsLayerMask.value & (1 << c.gameObject.layer), hand.name + " grip: " + c.name);
+                    Assert.AreNotEqual(0, far.raycastMask.value & (1 << c.gameObject.layer), hand.name + " ray: " + c.name);
+                }
+            }
         }
 
         [Test]
