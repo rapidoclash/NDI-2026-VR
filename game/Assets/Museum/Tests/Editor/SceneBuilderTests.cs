@@ -83,6 +83,16 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void PlinthsAndDesksGetFinerLightmaps()
+        {
+            var furniture = All<MeshRenderer>().Where(r => SceneBuilder.IsFurniture(r.gameObject)).ToArray();
+            var rooms = All<RoomGeometry>().Where(g => g.GetComponentsInChildren<MeshRenderer>(true).Any(r => r.name.EndsWith("_Socle_blanc")));
+            Assert.AreEqual(All<RoomGeometry>().Length, rooms.Count(), "every room has its plinths mesh");
+            foreach (var r in furniture)
+                Assert.AreEqual(SceneBuilder.FurnitureLightmapScale, r.scaleInLightmap, r.name);
+        }
+
+        [Test]
         public void FloorsAreOnTheFloorLayer()
         {
             var floor = LayerMask.NameToLayer(SceneBuilder.FloorLayer);

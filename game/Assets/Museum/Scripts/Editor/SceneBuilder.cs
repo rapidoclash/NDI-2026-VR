@@ -107,6 +107,7 @@ namespace Museum.Editor
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI |
                         StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
+                    if (IsFurniture(go)) go.GetComponent<MeshRenderer>().scaleInLightmap = FurnitureLightmapScale;
                 }
 
                 foreach (var t in root.GetComponentsInChildren<Transform>(true).ToArray())
@@ -544,6 +545,16 @@ namespace Museum.Editor
             material.SetTexture("_BaseMap", texture);
             return material;
         }
+
+        /// <summary>
+        /// Lightmap texels on the plinths, reading desks and their labels, relative to the room's 10 per metre:
+        /// the desk's 3 cm front edge and its shadow on the plinth need more than one 10 cm texel.
+        /// </summary>
+        public const float FurnitureLightmapScale = 4f;
+
+        /// <summary>The plinths and desks of a room (one mesh, the "Socle_blanc" material) and the desk labels.</summary>
+        public static bool IsFurniture(GameObject go) =>
+            go.name.EndsWith("_Socle_blanc") || go.name.Contains("_Cartel_");
 
         static Material FrameMaterial()
         {
