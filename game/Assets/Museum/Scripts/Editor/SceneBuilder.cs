@@ -167,6 +167,11 @@ namespace Museum.Editor
             var locomotion = rig.AddComponent<LocomotionSettings>();
             locomotion.Controllers = rig.GetComponentsInChildren<ControllerInputActionManager>(true);
             foreach (var c in locomotion.Controllers) c.smoothMotionEnabled = false; // teleport by default
+            // The starter teleport rays cast on Default, UI and layer 31 only: let them see the floors.
+            var floorMask = LayerMask.GetMask(FloorLayer);
+            foreach (var r in rig.GetComponentsInChildren<XRRayInteractor>(true)
+                         .Where(r => (r.interactionLayers.value & TeleportInteractionLayer) != 0))
+                r.raycastMask |= floorMask;
 
             var mode = new GameObject("Players").AddComponent<PlayerMode>();
             mode.Pc = pc;

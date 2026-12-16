@@ -9,6 +9,7 @@ using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 namespace Museum.Tests
@@ -40,6 +41,23 @@ namespace Museum.Tests
                 Assert.AreEqual(SceneBuilder.TeleportInteractionLayer, area.interactionLayers.value, f.name);
             }
             Assert.IsFalse(All<TeleportationArea>().Any(a => !a.name.EndsWith("_sol")));
+        }
+
+        [Test]
+        public void TeleportRaysSeeTheFloor()
+        {
+            // The starter rig's teleport rays only cast on some physics layers: the floors must be on one of them.
+            var rays = All<XRRayInteractor>()
+                .Where(r => (r.interactionLayers.value & SceneBuilder.TeleportInteractionLayer) != 0).ToArray();
+            Assert.AreEqual(2, rays.Length, "one teleport ray per hand");
+            var start = All<NodeAnchor>().Single(n => n.NodeId == content.Meta.StartNode).transform.position;
+            Physics.SyncTransforms();
+            foreach (var ray in rays)
+            {
+                Assert.IsTrue(Physics.Raycast(start + Vector3.up * 1.5f, Vector3.down, out var hit, 5f,
+                    ray.raycastMask, QueryTriggerInteraction.Ignore), ray.name + ": no hit below the start node");
+                Assert.IsNotNull(hit.collider.GetComponent<TeleportationArea>(), ray.name + " hits " + hit.collider.name);
+            }
         }
 
         [Test]
