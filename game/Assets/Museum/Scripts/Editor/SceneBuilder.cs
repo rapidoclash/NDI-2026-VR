@@ -77,6 +77,7 @@ namespace Museum.Editor
             RenderSettings.ambientLight = new Color(0.32f, 0.31f, 0.29f);
 
             var frame = FrameMaterial();
+            var glass = GlassMaterial();
             var facing = anchors.Rooms.Values.SelectMany(r => r.Anchors)
                 .Where(a => a.Kind == "item")
                 .ToDictionary(a => a.Id, a => Coordinates.YawDirection(a.Yaw));
@@ -101,6 +102,16 @@ namespace Museum.Editor
                     {
                         go.layer = floorLayer;
                         go.AddComponent<TeleportationArea>().interactionLayers = TeleportInteractionLayer;
+                    }
+                    if (IsGlass(go))
+                    {
+                        // Solid but see-through: no shadow in the bake, hides nothing from occlusion culling.
+                        var r = go.GetComponent<MeshRenderer>();
+                        r.sharedMaterials = r.sharedMaterials.Select(m => IsGlass(m) ? glass : m).ToArray();
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic |
+                            StaticEditorFlags.BatchingStatic);
+                        continue;
                     }
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI |
                         StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
@@ -410,6 +421,30 @@ namespace Museum.Editor
         {
             var material = Generated($"{item.Id}.mat", "Universal Render Pipeline/Unlit");
             material.SetTexture("_BaseMap", texture);
+            return material;
+        }
+
+        /// <summary>The export gives every glass object (the city balcony pane) a plain material named "glass".</summary>
+        static bool IsGlass(Material m) => m != null && m.name.StartsWith("glass", System.StringComparison.OrdinalIgnoreCase);
+        static bool IsGlass(GameObject go) =>
+            go.TryGetComponent<MeshRenderer>(out var r) && r.sharedMaterials.Any(IsGlass);
+
+        /// <summary>A clear, slightly tinted URP glass, alpha blended.</summary>
+        static Material GlassMaterial()
+        {
+            var material = Generated("Glass.mat", "Universal Render Pipeline/Lit");
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetColor("_BaseColor", new Color(0.85f, 0.93f, 0.95f, 0.12f));
+            material.SetFloat("_Smoothness", 0.95f);
             return material;
         }
 
