@@ -236,10 +236,13 @@ class RoomBuilder:
         mb.to_object(f'{r.id}_sol', self.mat('floor'), self.col)
 
     def _arched_cut(self, cutter, f, u, width, sill, spring, depth, name, mat):
+        # One prism of the arch profile (u, z): the rectangle from the sill to the spring, then
+        # the half circle above. A full cylinder would also cut below the sill when the sill is
+        # higher than spring - width / 2 (the city balcony).
         mb = MeshBuilder()
         hw = width / 2
-        f.box(mb, u - hw, u + hw, -depth + 0.1, 0.1, sill, spring)
-        cylinder_mesh(mb, hw, f(u, 0.1 - depth / 2, spring), (f.n.x, f.n.y, 0), depth, 64)
+        arc = [(u + hw * math.cos(math.pi * i / 64), spring + hw * math.sin(math.pi * i / 64)) for i in range(65)]
+        mb.prism([(u - hw, sill), (u + hw, sill)] + arc, lambda a, b, t: f(a, t, b), -depth + 0.1, 0.1)
         cutter(f'{self.r.id}_{name}', mb, mat)
 
     # --------------------------------------------------------------- details
