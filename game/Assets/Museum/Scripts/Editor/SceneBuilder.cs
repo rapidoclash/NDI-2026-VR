@@ -137,6 +137,7 @@ namespace Museum.Editor
             var slot = AddSlotMachine(content, anchors, travel, mode, interactor, fonts);
             var session = AddLive(travel, interactor, slot);
             AddGuide(session, mode, interactor, fonts);
+            AddVisitCode(session, mode, fonts);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -348,6 +349,17 @@ namespace Museum.Editor
             xrPanel.Voice = voice;
             xrPanel.Head = mode.XrEye.transform;
             xrPanel.Label = XrGuidePanel.CreateLabel(fonts.SemiBold, right.transform);
+        }
+
+        /// <summary>Goal 5: the visit code, for the player's own AI assistant (left controller in XR, top left on PC).</summary>
+        static void AddVisitCode(VisitSession session, PlayerMode mode, SheetFonts fonts)
+        {
+            var root = new GameObject("VisitCode");
+            var screen = VisitCodeLabel.CreateOnScreen(fonts.SemiBold, root.transform);
+            screen.Session = session;
+            var hand = Object.FindObjectsByType<LocomotionSettings>(FindObjectsInactive.Include).Single().Hint.transform.parent;
+            var controller = VisitCodeLabel.CreateOnController(fonts.SemiBold, hand, mode.XrEye.transform);
+            controller.Session = session;
         }
 
         static InputActionReference Action(string name) =>

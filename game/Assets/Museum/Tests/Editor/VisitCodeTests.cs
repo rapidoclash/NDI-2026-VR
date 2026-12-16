@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Museum.Editor;
 using Museum.Live;
+using Museum.Player;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Museum.Tests
@@ -54,6 +57,28 @@ namespace Museum.Tests
             Assert.IsTrue(label.Refresh(true, "MUSE-CCCC-DDDD", "http://x"));    // 404: new visit
             StringAssert.Contains("MUSE-CCCC-DDDD", label.Label.text);
             Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void ControllerCodeSitsBelowTheHint()
+        {
+            Assert.Less(VisitCodeLabel.ControllerOffset.y + 0.035f / 2, LocomotionSettings.HintOffset.y - 0.07f / 2,
+                        "code label top under the hint label bottom");
+        }
+
+        [Test]
+        public void SceneShowsTheCodeOnBothPlayers()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var session = All<VisitSession>().Single();
+            var labels = All<VisitCodeLabel>().Where(l => l.Kind == VisitCodeLabel.Style.Chip).ToList();
+            Assert.AreEqual(2, labels.Count);
+            Assert.IsTrue(labels.All(l => l.Session == session));
+            var xr = labels.Single(l => l.Label is TextMeshPro);
+            Assert.AreSame(All<LocomotionSettings>().Single().Hint.transform.parent, xr.transform.parent);
+            Assert.IsTrue(xr.gameObject.activeSelf);
+            Assert.IsNotNull(xr.Head);
+            Assert.IsNotNull(labels.Single(l => l.Label is TextMeshProUGUI).GetComponentInParent<Canvas>(true));
         }
 
         static List<T> All<T>() where T : Object =>
