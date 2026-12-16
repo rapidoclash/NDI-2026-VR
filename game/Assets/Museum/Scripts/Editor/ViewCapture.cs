@@ -134,6 +134,46 @@ namespace Museum.Editor
             return count;
         }
 
+        /// <summary>
+        /// Close-ups of the sheet seen square on, to judge its typography: one exhibit with a picture and one
+        /// without (the big year), in Captures/sheets-close/.
+        /// </summary>
+        public static void CaptureSheetCloseUps()
+        {
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures", "sheets-close"));
+            Directory.CreateDirectory(folder);
+            var camera = new GameObject("CaptureCamera").AddComponent<Camera>();
+            camera.fieldOfView = 70;
+            camera.nearClipPlane = 0.05f;
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                var content = MuseumLoader.LoadFromResources();
+                var panel = Object.FindAnyObjectByType<ExhibitInteractor>(FindObjectsInactive.Include).Panel;
+                var anchors = Object.FindObjectsByType<ExhibitAnchor>();
+                var withPicture = anchors.First(a => content.GetItem(a.ItemId).Image != null);
+                var withoutPicture = anchors.FirstOrDefault(a => content.GetItem(a.ItemId).Image == null);
+                foreach (var anchor in new[] { withPicture, withoutPicture }.Where(a => a != null))
+                {
+                    var item = content.GetItem(anchor.ItemId);
+                    var eye = anchor.transform.position + anchor.Facing * 1.5f;
+                    eye.y = Eye;
+                    panel.PlaceBeside(anchor, eye);
+                    panel.Show(SheetModel.From(item, content.GetRoom(item.RoomId)));
+                    var distance = SheetPanel.HeightMetres / 0.9f / (2 * Mathf.Tan(35 * Mathf.Deg2Rad));
+                    var at = panel.transform.position - panel.transform.forward * distance;
+                    Shoot(camera, target, at, panel.transform.forward, Path.Combine(folder, $"{item.Id}.png"));
+                }
+                panel.Hide();
+            }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+                target.Release();
+            }
+        }
+
         /// <summary>The slot machine alone: from where the player plays, and close on the reels.</summary>
         public static void CaptureSlotOnly()
         {

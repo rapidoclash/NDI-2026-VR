@@ -119,10 +119,10 @@ namespace Museum.Sheets
         }
     
         /// <summary>Screen overlay with <see cref="HintText"/>, low in the middle of the view (hidden).</summary>
-        public static GameObject CreateHint(TMP_FontAsset font) => CreateHint(font, HintText, "ExhibitHint");
+        public static GameObject CreateHint(SheetFonts fonts) => CreateHint(fonts, HintText, "ExhibitHint");
 
         /// <summary>Screen overlay with <paramref name="text"/>, low in the middle of the view (hidden).</summary>
-        public static GameObject CreateHint(TMP_FontAsset font, string text, string name = "Hint")
+        public static GameObject CreateHint(SheetFonts fonts, string text, string name = "Hint")
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -134,12 +134,9 @@ namespace Museum.Sheets
             var rt = label.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.22f);
             rt.sizeDelta = new Vector2(800, 60);
-            label.font = font;
-            label.fontSize = 30;
+            MuseumStyle.OnScene(label, fonts);
+            label.fontSize = 28;
             label.alignment = TextAlignmentOptions.Center;
-            label.color = Color.white;
-            label.outlineWidth = 0.2f;
-            label.outlineColor = new Color32(0, 0, 0, 200);
             label.text = text;
             label.raycastTarget = false;
             go.SetActive(false);

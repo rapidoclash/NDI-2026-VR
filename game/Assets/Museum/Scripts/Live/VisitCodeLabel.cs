@@ -1,3 +1,4 @@
+using Museum.Sheets;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -48,16 +49,13 @@ namespace Museum.Live
         public static readonly Vector3 ControllerOffset = new Vector3(0f, 0.03f, -0.02f);
 
         /// <summary>XR: a permanent code label on the controller <paramref name="hand"/>, turned towards <paramref name="head"/>.</summary>
-        public static VisitCodeLabel CreateOnController(TMP_FontAsset font, Transform hand, Transform head)
+        public static VisitCodeLabel CreateOnController(SheetFonts fonts, Transform hand, Transform head)
         {
             var text = new GameObject("VisitCode", typeof(RectTransform)).AddComponent<TextMeshPro>();
             text.transform.SetParent(hand, false);
             text.transform.localPosition = ControllerOffset;
             text.rectTransform.sizeDelta = new Vector2(0.28f, 0.035f);
-            text.font = font;
-            text.color = Color.white;
-            text.outlineWidth = 0.2f;
-            text.outlineColor = new Color32(0, 0, 0, 220);
+            MuseumStyle.OnScene(text, fonts);
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.enableAutoSizing = true;
@@ -72,7 +70,7 @@ namespace Museum.Live
         }
 
         /// <summary>PC: the code at the top left of the screen, on its own overlay (shown even when the guide is not).</summary>
-        public static VisitCodeLabel CreateOnScreen(TMP_FontAsset font, Transform parent)
+        public static VisitCodeLabel CreateOnScreen(SheetFonts fonts, Transform parent)
         {
             var overlay = new GameObject("VisitCodeOverlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             overlay.transform.SetParent(parent, false);
@@ -88,11 +86,8 @@ namespace Museum.Live
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(0, 1);
             text.rectTransform.anchoredPosition = new Vector2(32, -32);
             text.rectTransform.sizeDelta = new Vector2(700, 40);
-            text.font = font;
-            text.fontSize = 22;
-            text.color = Color.white;
-            text.outlineWidth = 0.2f;
-            text.outlineColor = new Color32(0, 0, 0, 200);
+            MuseumStyle.OnScene(text, fonts);
+            text.fontSize = 21;
             text.alignment = TextAlignmentOptions.TopLeft;
             text.raycastTarget = false;
             text.text = VisitCodeText.Offline;

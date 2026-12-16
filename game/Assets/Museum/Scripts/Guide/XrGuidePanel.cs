@@ -1,3 +1,4 @@
+using Museum.Sheets;
 using System.Collections.Generic;
 using System.Linq;
 using Museum.Player;
@@ -30,7 +31,7 @@ namespace Museum.Guide
             var last = lines.Skip(System.Math.Max(0, lines.Count - 2)).Select(l =>
             {
                 var text = l.Text.Length > MaxChars ? l.Text.Substring(0, MaxChars) + "…" : l.Text;
-                return l.FromUser ? $"<color=#9FD3FF><noparse>{text}</noparse></color>" : $"<noparse>{text}</noparse>";
+                return l.FromUser ? $"<alpha=#A0><i><noparse>{text}</noparse></i><alpha=#FF>" : $"<noparse>{text}</noparse>";
             });
             return string.Join("\n", last);
         }
@@ -67,16 +68,13 @@ namespace Museum.Guide
         }
 
         /// <summary>The label, child of the right controller at <see cref="Offset"/> (inactive).</summary>
-        public static TextMeshPro CreateLabel(TMP_FontAsset font, Transform hand)
+        public static TextMeshPro CreateLabel(SheetFonts fonts, Transform hand)
         {
             var label = new GameObject("GuideLabel", typeof(RectTransform)).AddComponent<TextMeshPro>();
             label.transform.SetParent(hand, false);
             label.transform.localPosition = Offset;
             label.rectTransform.sizeDelta = new Vector2(0.32f, 0.16f);
-            label.font = font;
-            label.color = Color.white;
-            label.outlineWidth = 0.2f;
-            label.outlineColor = new Color32(0, 0, 0, 220);
+            MuseumStyle.OnScene(label, fonts);
             label.alignment = TextAlignmentOptions.Bottom;
             label.textWrappingMode = TextWrappingModes.Normal;
             label.enableAutoSizing = true;

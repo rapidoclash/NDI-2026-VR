@@ -159,9 +159,10 @@ namespace Museum.Slot
                 // A TextMeshPro reads from its -Z side: it looks into the drum, its up along the face.
                 label.transform.localRotation = Quaternion.LookRotation(-normal, turn * Vector3.up);
                 label.rectTransform.sizeDelta = LabelSize;
-                label.font = Fonts.Bold;
+                label.font = Fonts.SansBold;
                 label.text = faces[k].Name;
-                label.color = Color.white;
+                label.color = MuseumStyle.Cream;
+                MuseumStyle.Caps(label);
                 label.alignment = TextAlignmentOptions.Center;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.enableAutoSizing = true;
