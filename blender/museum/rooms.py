@@ -42,8 +42,9 @@ def _collection(name, parent):
 
 
 class RoomBuilder:
-    def __init__(self, room, theme, shared, parent, rooms_by_id, museum):
+    def __init__(self, room, theme, shared, parent, rooms_by_id, museum, game=False):
         self.r = room
+        self.game = game                # game export: moving parts as their own objects
         self.t = theme
         self.shared = shared            # shared materials
         self.rooms = rooms_by_id

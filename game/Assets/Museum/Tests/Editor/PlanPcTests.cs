@@ -84,6 +84,30 @@ namespace Museum.Tests
         }
 
         [Test]
+        public void ExhibitsStaySuspendedWhileAnyOwnerHoldsThem()
+        {
+            var exhibits = toggle.Exhibits;
+            object a = new object(), b = new object();
+            exhibits.Suspend(a, true);
+            exhibits.Suspend(b, true);
+            exhibits.Suspend(a, false);
+            Assert.IsTrue(exhibits.Suspended);
+            exhibits.Suspend(b, false);
+            Assert.IsFalse(exhibits.Suspended);
+        }
+
+        [Test]
+        public void ClosingThePlanKeepsAnotherOwnersSuspension()
+        {
+            var other = new object();
+            toggle.Exhibits.Suspend(other, true);
+            toggle.Open();
+            toggle.Close();
+            Assert.IsTrue(toggle.Exhibits.Suspended, "the slot machine still holds the exhibits");
+            toggle.Exhibits.Suspend(other, false);
+        }
+
+        [Test]
         public void ClosingGivesTheGameBack()
         {
             toggle.Open();

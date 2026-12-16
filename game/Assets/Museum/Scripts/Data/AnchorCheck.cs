@@ -40,6 +40,9 @@ namespace Museum.Data
     /// <summary>Compares the exported anchors with the museum content.</summary>
     public static class AnchorCheck
     {
+        /// <summary>Moving parts of the slot machine, exported as slot:&lt;part&gt; beside the slot anchor.</summary>
+        public static readonly IReadOnlyList<string> SlotParts = new[] { "lever", "reel-0", "reel-1", "reel-2" };
+
         public static IReadOnlyList<string> Problems(MuseumContent content, AnchorsFile anchors)
         {
             var problems = new List<string>();
@@ -70,6 +73,22 @@ namespace Museum.Data
 
                 if (room.Nodes.Any(n => n.SlotMachine != null) && !ids.Contains(("slot", null)))
                     problems.Add($"room \"{room.Id}\" has no slot anchor");
+
+                // Slot machine parts: if the room has a slot anchor, it must have all four parts
+                if (ids.Contains(("slot", null)))
+                {
+                    foreach (var part in SlotParts)
+                    {
+                        if (!ids.Contains(("slot", part)))
+                            problems.Add($"room \"{room.Id}\" has a slot but no slot:{part} anchor");
+                    }
+                }
+                // Orphan slot parts in a room without a slot anchor
+                foreach (var a in exported.Anchors)
+                {
+                    if (a.Kind == "slot" && a.Id != null && !ids.Contains(("slot", null)))
+                        problems.Add($"anchor slot:\"{a.Id}\" has no slot");
+                }
             }
 
             foreach (var id in anchors.Rooms.Keys.Where(id => content.GetRoom(id) == null))

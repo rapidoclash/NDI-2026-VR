@@ -100,7 +100,7 @@ namespace Museum.Plan
             else Panel.Hover(null);
             if (Exhibits == null) return;
             if (show) Exhibits.Panel.Hide();
-            Exhibits.Suspended = show;
+            Exhibits.Suspend(this, show);
         }
     }
 }

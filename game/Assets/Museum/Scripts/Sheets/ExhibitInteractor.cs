@@ -37,8 +37,17 @@ namespace Museum.Sheets
         MuseumContent content;
         readonly Dictionary<string, ExhibitAnchor> exhibits = new Dictionary<string, ExhibitAnchor>();
 
-        /// <summary>No pick, no sheet opened or closed, no hint: something else (the plan) has the input.</summary>
-        public bool Suspended;
+        readonly HashSet<object> suspenders = new HashSet<object>();
+
+        /// <summary>No pick, no sheet opened or closed, no hint: something else (plan, slot machine) has the input.</summary>
+        public bool Suspended => suspenders.Count > 0;
+
+        /// <summary>Suspends the exhibits while any owner (plan, wrist plan, slot machine) holds them.</summary>
+        public void Suspend(object owner, bool on)
+        {
+            if (on) suspenders.Add(owner);
+            else suspenders.Remove(owner);
+        }
 
         /// <summary>The exhibit looked at this frame, or null.</summary>
         public string Picked { get; private set; }
@@ -110,9 +119,12 @@ namespace Museum.Sheets
         }
     
         /// <summary>Screen overlay with <see cref="HintText"/>, low in the middle of the view (hidden).</summary>
-        public static GameObject CreateHint(TMP_FontAsset font)
+        public static GameObject CreateHint(TMP_FontAsset font) => CreateHint(font, HintText, "ExhibitHint");
+
+        /// <summary>Screen overlay with <paramref name="text"/>, low in the middle of the view (hidden).</summary>
+        public static GameObject CreateHint(TMP_FontAsset font, string text, string name = "Hint")
         {
-            var go = new GameObject("ExhibitHint", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -128,7 +140,7 @@ namespace Museum.Sheets
             label.color = Color.white;
             label.outlineWidth = 0.2f;
             label.outlineColor = new Color32(0, 0, 0, 200);
-            label.text = HintText;
+            label.text = text;
             label.raycastTarget = false;
             go.SetActive(false);
             return go;

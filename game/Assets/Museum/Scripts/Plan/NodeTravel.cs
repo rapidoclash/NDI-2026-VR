@@ -29,6 +29,7 @@ namespace Museum.Plan
         readonly Dictionary<string, List<ExhibitAnchor>> exhibits = new Dictionary<string, List<ExhibitAnchor>>();
         Phase phase;
         string target;
+        Pose? targetPose;
 
         public VisitedNodes Visited { get; private set; }
         public bool Busy => phase != Phase.Idle;
@@ -78,6 +79,20 @@ namespace Museum.Plan
         {
             if (Busy || nodeId == null || !nodes.ContainsKey(nodeId) || nodeId == CurrentNode) return false;
             target = nodeId;
+            targetPose = null;
+            phase = Phase.Out;
+            return true;
+        }
+
+        /// <summary>
+        /// Starts a trip to a floor pose (position on the floor, forward = facing); false while travelling.
+        /// The slot machine uses it to bring the player in front of it.
+        /// </summary>
+        public bool GoTo(Pose pose)
+        {
+            if (Busy) return false;
+            target = null;
+            targetPose = pose;
             phase = Phase.Out;
             return true;
         }
@@ -88,22 +103,27 @@ namespace Museum.Plan
             if (nodeId == null || !nodes.TryGetValue(nodeId, out var anchor)) return;
             var room = content.GetNode(nodeId).RoomId;
             var facing = ArrivalFacing.For(anchor, exhibits.TryGetValue(room, out var list) ? list : Enumerable.Empty<ExhibitAnchor>());
-            var position = anchor.transform.position;
+            MoveNow(new Pose(anchor.transform.position, Quaternion.LookRotation(facing, Vector3.up)));
+            CurrentNode = nodeId;
+            Visited?.Add(nodeId);
+            Arrived?.Invoke(nodeId);
+        }
+
+        /// <summary>Moves the active player's head above a floor pose, facing its forward, now and without a fade.</summary>
+        public void MoveNow(Pose pose)
+        {
             if (XrActive)
             {
-                Xr.MatchOriginUpCameraForward(Vector3.up, facing);
-                Xr.MoveCameraToWorldLocation(position + Vector3.up * Xr.CameraInOriginSpaceHeight);
+                Xr.MatchOriginUpCameraForward(Vector3.up, pose.forward);
+                Xr.MoveCameraToWorldLocation(pose.position + Vector3.up * Xr.CameraInOriginSpaceHeight);
                 // Auto sync transforms is off: without this the rig's CharacterController would start its
                 // next Move from the old physics position and put the player back.
                 Physics.SyncTransforms();
             }
             else
             {
-                Pc.Teleport(new Pose(position, Quaternion.LookRotation(facing, Vector3.up)));
+                Pc.Teleport(pose);
             }
-            CurrentNode = nodeId;
-            Visited?.Add(nodeId);
-            Arrived?.Invoke(nodeId);
         }
 
         /// <summary>Advances the fade and the trip, and updates the current node (called by Update).</summary>
@@ -115,7 +135,8 @@ namespace Museum.Plan
                 if (Fade != null) Fade.Alpha += step;
                 if (Fade == null || Fade.Alpha >= 1f)
                 {
-                    MoveNow(target);
+                    if (targetPose.HasValue) MoveNow(targetPose.Value);
+                    else MoveNow(target);
                     phase = Phase.In;
                 }
                 return;

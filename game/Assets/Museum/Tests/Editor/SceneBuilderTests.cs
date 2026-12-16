@@ -62,6 +62,7 @@ namespace Museum.Tests
             var missing = All<MeshFilter>()
                 .Where(f => f.GetComponentInParent<RoomGeometry>() != null)
                 .Where(f => f.GetComponentInParent<ExhibitAnchor>() == null)   // pictures added by the builder
+                .Where(f => f.gameObject.layer != LayerMask.NameToLayer(Museum.Slot.SlotMachine.LeverLayer))   // the lever moves
                 .Where(f => f.GetComponent<MeshCollider>() == null)
                 .Select(f => f.name).ToArray();
             CollectionAssert.IsEmpty(missing);

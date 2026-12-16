@@ -147,7 +147,8 @@ def setup_compositor(scene):
         print(f'[museum] compositor skipped: {e}')
 
 
-def build(scene):
+def build(scene, game=False):
+    """Build every room; `game` builds the game export's variant (slot machine with moving parts)."""
     shared = make_materials()
     shared['plinth'] = shared['white']
     from museum.materials import simple
@@ -163,7 +164,7 @@ def build(scene):
     scene.collection.children.link(cams)
     builders = []
     for room in rooms:
-        builder = RoomBuilder(room, themes.get(room.id, {}), shared, root, by_id, museum)
+        builder = RoomBuilder(room, themes.get(room.id, {}), shared, root, by_id, museum, game)
         builder.build(cams)
         builders.append(builder)
     return rooms, builders

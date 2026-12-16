@@ -15,7 +15,8 @@
         "Unity.XR.Interaction.Toolkit",
         "Unity.InputSystem",
         "Unity.XR.Interaction.Toolkit.Samples.StarterAssets",
-        "Museum.Plan"
+        "Museum.Plan",
+        "Museum.Slot"
     ],
     "includePlatforms": [
         "Editor"

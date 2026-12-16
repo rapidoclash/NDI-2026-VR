@@ -93,7 +93,7 @@ namespace Museum.Plan
             if (Exhibits != null)
             {
                 Exhibits.Panel.Hide();
-                Exhibits.Suspended = true;
+                Exhibits.Suspend(this, true);
             }
             if (Pc != null) Pc.Frozen = true;
             Cursor.lockState = CursorLockMode.None;
@@ -113,7 +113,7 @@ namespace Museum.Plan
             Panel.Hover(null);
             Panel.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
-            if (Exhibits != null) Exhibits.Suspended = false;
+            if (Exhibits != null) Exhibits.Suspend(this, false);
             if (Pc != null) Pc.Frozen = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

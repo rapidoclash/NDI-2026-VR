@@ -17,6 +17,7 @@ re-run the export. Room GLBs and pictures are stored with Git LFS.
 | `Assets/Museum/Generated/` | Picture and frame materials, generated with the scene |
 | `Assets/Museum/Tests/Editor/` | EditMode tests |
 | `Assets/Museum/Scripts/Plan/` | Museum plan: `PlanModel` (from the data), `PlanFit` (floor to plan coordinates, measured on the node anchors), `PlanPanel`, `VisitedNodes` (`PlayerPrefs`), `NodeTravel` (go to a node with a fade; reused by the live visit), `PlanToggle` (PC, M key), `WristPlan` and `WristGesture` (XR, left wrist) |
+| `Assets/Museum/Scripts/Slot/` | Hall slot machine: `ReelFaces` (themed rooms on the drums), `ReelSpin`, `DrumMesh`, `SlotGame` (draw, spin, countdown, walk-away cancel), `LeverDrag` and `LeverMotion`, `SlotLayout` (where the player plays), `SlotMachine` (lever, drums built at start from the data, message, `Play(roomId)` for the live visit) |
 | `Assets/Museum/Scripts/Sheets/` | Exhibit sheets: `SheetModel`, `ExhibitPicker`, `SheetPanel` (world-space canvas), `ExhibitInteractor` (E or click opens, Escape closes) |
 | `Assets/Museum/Scripts/Player/` | `PcPlayer` (first person on PC), `PlayerMode` (XR rig when an OpenXR display runs, PC player otherwise), `LocomotionSettings` (XR teleport or smooth movement); both players start on the start node (`Spawn.At`) |
 | `Assets/Museum/Input/` | `Museum.inputactions`: PC controls |
@@ -69,12 +70,15 @@ arrows walk, Shift runs, the mouse looks, E or a click opens the sheet of the ex
 looked at. Escape closes the sheet, or frees the cursor; a click captures it again.
 M (the key printed M, whatever the layout) opens the plan of the museum and frees the
 mouse: a click on a position travels there; M or Escape closes it. Positions already
-visited are filled, and remembered between sessions.
+visited are filled, and remembered between sessions. In the hall, E or a click on the
+slot machine's lever plays: the three drums stop on a room, then after a 3 s countdown
+the visitor is taken there (walking more than 3 m away cancels).
 
 XR controls (XR rig, picked at start when a headset or the Meta XR Simulator runs):
 right stick forward to teleport (on the floors only), sticks left/right turn by
 45°, the right trigger opens the sheet of the exhibit the right hand points at (or
 closes it when pointing at nothing). Turning the left wrist towards the face, like
 looking at a watch, shows the plan on it: the right hand points a position, the trigger
-travels there (fade to black and back); lowering the wrist hides it. The left menu button switches to smooth
+travels there (fade to black and back); lowering the wrist hides it. The slot machine's lever ball is grabbed with the grip
+(near or far) and pulled down: let go past 60 % of its travel, it plays. The left menu button switches to smooth
 movement with the sticks, kept between visits (`museum.smoothLocomotion`).

@@ -100,10 +100,18 @@ without a plinth. It also copies `src/data` to `Resources/Data/` and converts
 the item pictures to PNG in `Resources/Images/`. Rooms and pictures no longer
 in the data are removed. A full export takes about half an hour on an RTX 3070.
 
+The game export builds the hall's slot machine with moving parts (`build(scene,
+game=True)`; the render build used for the site's panoramas is unchanged): the
+lever is its own object `slot_lever` (origin at its hinge, ball `slot_lever_ball`),
+the reel windows open on dark recesses where Unity turns its drums, and the
+anchors `slot:lever` and `slot:reel-0` to `slot:reel-2` (left to right seen from
+the front) mark the hinge and the drum centres.
+
 Tests run in Blender and exit with 1 on failure:
 
 ```bash
 blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_anchors.py
 blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_bake.py
 blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_export.py
+blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_slot.py
 ```
