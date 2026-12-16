@@ -121,9 +121,14 @@ namespace Museum.Slot
             }
         }
 
+        SphereCollider ball;
+
+        /// <summary>World centre of the lever's ball, where it is now.</summary>
+        Vector3 BallPosition => ball.transform.TransformPoint(ball.center);
+
         void SetUpLever()
         {
-            var sphere = Lever.GetComponentInChildren<SphereCollider>(true);
+            var sphere = ball = Lever.GetComponentInChildren<SphereCollider>(true);
             hinge = Lever.position;
             hingeAxis = Vector3.Cross(Vector3.up, Facing).normalized;   // along the machine's front
             restDirection = sphere.transform.TransformPoint(sphere.center) - hinge;
@@ -302,6 +307,8 @@ namespace Museum.Slot
         bool AimsAtLever()
         {
             var eye = Pc.Eye.transform;
+            if (LeverAim.Aims(eye.position, eye.forward, Lever.position, BallPosition, ExhibitInteractor.PcPickDistance))
+                return true;
             return Physics.Raycast(eye.position, eye.forward, out var hit, ExhibitInteractor.PcPickDistance,
                                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                    && hit.transform.IsChildOf(Lever);

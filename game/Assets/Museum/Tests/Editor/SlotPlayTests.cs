@@ -187,6 +187,31 @@ namespace Museum.Tests
             pc.Frozen = false;
         }
 
+        [Test]
+        public void AimingNearTheLeverIsEnough()
+        {
+            StandAtPlaySpot();
+            pc.Teleport(new Pose(pc.transform.position, Quaternion.LookRotation(Flat(Ball - pc.Eye.transform.position))));
+            pc.Eye.transform.LookAt(Ball);
+            pc.Eye.transform.Rotate(Vector3.up, 6f, Space.World);   // a little beside the ball
+            Physics.SyncTransforms();
+            machine.Tick(Dt);
+            Assert.IsTrue(machine.Aimed);
+
+            pc.Eye.transform.Rotate(Vector3.up, 30f, Space.World);
+            machine.Tick(Dt);
+            Assert.IsFalse(machine.Aimed);
+        }
+
+        [Test]
+        public void ThePcPlayerHasACrosshair()
+        {
+            Assert.IsNotNull(pc.Crosshair);
+            Assert.IsTrue(pc.Crosshair.transform.IsChildOf(pc.transform));
+            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, pc.Crosshair.GetComponent<Canvas>().renderMode);
+            Assert.IsNotNull(pc.Crosshair.GetComponentInChildren<UnityEngine.UI.Image>(true));
+        }
+
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;
 
         [Test]
