@@ -43,7 +43,7 @@ namespace Museum.Guide
             Voice.StateChanged += s =>
             {
                 if (s == VoiceLink.State.Listening) Show(VoiceLink.Listening, VoiceLink.MaxPressSeconds);
-                else if (s == VoiceLink.State.Answering) Show(VoiceLink.Answering, VoiceLink.AnswerTimeoutSeconds);
+                else if (s == VoiceLink.State.Answering) Show(VoiceLink.Answering, VoiceTurn.AnswerSeconds + VoiceTurn.TranscriptSeconds);
                 else Show(Voice.StatusText.Length > 0 ? Voice.StatusText : Format(Voice.Conversation.Lines), HoldSeconds);
             };
         }

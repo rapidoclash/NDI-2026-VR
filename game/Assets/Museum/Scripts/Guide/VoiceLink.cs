@@ -25,8 +25,6 @@ namespace Museum.Guide
         public const string Answering = "Le guide répond…";
         /// <summary>A press keeps at most this much audio (the server's limit).</summary>
         public const float MaxPressSeconds = 30f;
-        /// <summary>An answer that never ends frees the button after this long (the server stops at 90 s).</summary>
-        public const float AnswerTimeoutSeconds = 95f;
         const float FrameSeconds = 0.02f;
         const float ErrorSeconds = 4f;
 
@@ -35,21 +33,21 @@ namespace Museum.Guide
         /// <summary>Tests replace the microphone list.</summary>
         public Func<string[]> Devices = () => Microphone.devices;
 
-        public State Current { get; private set; }
+        public State Current => turn.State;
         /// <summary>What to show the visitor now (empty when there is nothing to say).</summary>
         public string StatusText { get; private set; } = "";
         public event Action<State> StateChanged;
 
         readonly ConcurrentQueue<Action> mainThread = new ConcurrentQueue<Action>();
         readonly PcmQueue playback = new PcmQueue();
-        readonly object sendLock = new object();
-        Task sendChain = Task.CompletedTask;
+        readonly VoiceTurn turn = new VoiceTurn();
+        SendQueue sends;
         ClientWebSocket socket;
         CancellationTokenSource cancel;
         string device;
         AudioClip mic;
         int micRate, micRead;
-        float pressedAt, answerSince, statusUntil;
+        float pressedAt, statusUntil;
         AudioSource speaker;
 
         public static string SocketUrl(string serverUrl, string code)
@@ -73,12 +71,13 @@ namespace Museum.Guide
         {
             if (mic != null) Microphone.End(device);
             cancel?.Cancel();
+            sends?.Dispose();
             socket?.Dispose();
         }
 
         public void PressTalk()
         {
-            if (Current != State.Idle) return;
+            if (turn.State != State.Idle) return;
             var devices = Devices();
             if (devices == null || devices.Length == 0)
             {
@@ -99,7 +98,8 @@ namespace Museum.Guide
             EnsureSocket();
             SendText(VoiceMessages.Start);
             pressedAt = Time.unscaledTime;
-            SetState(State.Listening);
+            turn.Press();
+            Changed();
         }
 
         public void ReleaseTalk()
@@ -109,8 +109,8 @@ namespace Museum.Guide
             Microphone.End(device);
             mic = null;
             SendText(VoiceMessages.Stop);
-            answerSince = Time.unscaledTime;
-            SetState(State.Answering);
+            turn.Release(Time.unscaledTime);
+            Changed();
         }
 
         void Update()
@@ -121,10 +121,11 @@ namespace Museum.Guide
                 PumpMicrophone();
                 if (Time.unscaledTime - pressedAt > MaxPressSeconds) ReleaseTalk();
             }
-            else if (Current == State.Answering && Time.unscaledTime - answerSince > AnswerTimeoutSeconds)
+            else if (turn.Tick(Time.unscaledTime) is string late)
             {
-                Conversation.Fail(VoiceMessages.Cut);
-                SetState(State.Idle);
+                Conversation.Fail(late);
+                Changed();
+                Say(late, ErrorSeconds);
             }
             if (Current == State.Idle && statusUntil > 0 && Time.unscaledTime > statusUntil)
             {
@@ -150,11 +151,17 @@ namespace Museum.Guide
             }
         }
 
-        void SetState(State state)
+        void Changed()
         {
-            Current = state;
+            var state = turn.State;
             Say(state == State.Listening ? Listening : state == State.Answering ? Answering : "", 0);
             StateChanged?.Invoke(state);
+        }
+
+        void EndTurn()
+        {
+            turn.End();
+            Changed();
         }
 
         void Say(string text, float seconds)
@@ -166,31 +173,24 @@ namespace Museum.Guide
         void EnsureSocket()
         {
             if (socket != null && (socket.State == WebSocketState.Open || socket.State == WebSocketState.Connecting)) return;
+            sends?.Dispose();
             socket?.Dispose();
             cancel = new CancellationTokenSource();
-            socket = new ClientWebSocket();
-            var s = socket;
+            var s = socket = new ClientWebSocket();
             var token = cancel.Token;
             var connect = s.ConnectAsync(new Uri(SocketUrl(Session.Url, Session.Code)), token);
-            lock (sendLock) sendChain = connect;
+            sends = new SendQueue(async (data, text) =>
+            {
+                await connect;
+                if (s.State == WebSocketState.Open)
+                    await s.SendAsync(new ArraySegment<byte>(data), text ? WebSocketMessageType.Text : WebSocketMessageType.Binary, true, token);
+            });
             Task.Run(() => Receive(s, connect, token));
         }
 
-        void SendText(string json) => Send(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text);
+        void SendText(string json) => sends.Enqueue(Encoding.UTF8.GetBytes(json), true);
 
-        void SendBinary(byte[] pcm) => Send(pcm, WebSocketMessageType.Binary);
-
-        /// <summary>Sends in order after the connection (one send at a time, as ClientWebSocket requires).</summary>
-        void Send(byte[] data, WebSocketMessageType type)
-        {
-            var s = socket;
-            lock (sendLock)
-                sendChain = sendChain.ContinueWith(t =>
-                {
-                    if (s.State == WebSocketState.Open)
-                        s.SendAsync(new ArraySegment<byte>(data), type, true, CancellationToken.None).Wait();
-                }, TaskContinuationOptions.ExecuteSynchronously);
-        }
+        void SendBinary(byte[] pcm) => sends.Enqueue(pcm, false);
 
         async Task Receive(ClientWebSocket s, Task connect, CancellationToken token)
         {
@@ -212,7 +212,10 @@ namespace Museum.Guide
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
                         var code = (int)(s.CloseStatus ?? WebSocketCloseStatus.NormalClosure);
-                        mainThread.Enqueue(() => Closed(code));
+                        // Answer the close so the server frees the visit's voice slot at once (else 4409 on the next press).
+                        try { await s.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None); }
+                        catch (Exception) { }
+                        mainThread.Enqueue(() => Closed(s, code));
                         return;
                     }
                     var bytes = message.ToArray();
@@ -228,7 +231,7 @@ namespace Museum.Guide
             {
                 Debug.LogWarning($"[museum] voice socket: {e.Message}");
                 var code = connected ? 1011 : 4403;   // refused at connection: the voice is off or the server is down
-                mainThread.Enqueue(() => Closed(code));
+                mainThread.Enqueue(() => Closed(s, code));
             }
             catch (Exception)
             {
@@ -238,10 +241,12 @@ namespace Museum.Guide
 
         void Handle(VoiceEvent e)
         {
+            if (!turn.Accepts(e.Type)) return;   // a late event of a turn already given up
             switch (e.Type)
             {
                 case "transcript" when e.Final && !string.IsNullOrWhiteSpace(e.Text):
                     Conversation.AddUser(e.Text);
+                    turn.Heard(Time.unscaledTime);
                     break;
                 case "guide_text":
                     Conversation.AppendGuide(e.Text ?? "");
@@ -251,18 +256,20 @@ namespace Museum.Guide
                     break;
                 case "done":
                     Conversation.EndGuide();
-                    SetState(State.Idle);
+                    EndTurn();
                     break;
                 case "error":
                     Conversation.Fail(e.Message ?? GuideChat.Unavailable);
-                    SetState(State.Idle);
+                    EndTurn();
                     Say(e.Message ?? GuideChat.Unavailable, ErrorSeconds);
                     break;
             }
         }
 
-        void Closed(int code)
+        void Closed(ClientWebSocket closed, int code)
         {
+            closed.Dispose();
+            if (closed != socket) return;   // an older socket: the current one is not concerned
             socket = null;
             if (Current == State.Idle) return;   // idle timeout or server restart between two presses: the next press reconnects
             var message = VoiceMessages.CloseMessage(code);
@@ -272,7 +279,7 @@ namespace Museum.Guide
                 Microphone.End(device);
                 mic = null;
             }
-            SetState(State.Idle);
+            EndTurn();
             Say(message, ErrorSeconds);
             if (code == 4404) Session.RestartAfterNotFound();
         }

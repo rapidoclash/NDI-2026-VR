@@ -27,7 +27,17 @@ namespace Museum.Guide
         /// <summary>Tests: called instead of the network.</summary>
         public Action<string> SendOverride;
 
+        /// <summary>An answer that never ends is given up after this long (the server stops at 90 s).</summary>
+        public const int TimeoutSeconds = 120;
+
         public static string MessageFor(long status) => status == 409 || status == 429 ? Busy : Unavailable;
+
+        /// <summary>
+        /// The French line to add when an answer's request ends without <c>done</c> or <c>error</c>; null for a clean end.
+        /// A 200 cut mid-way (server stopped, link lost) says the connection was cut.
+        /// </summary>
+        public static string EndMessage(bool ended, long status, bool success) =>
+            ended || (status == 200 && success) ? null : status == 200 ? VoiceMessages.Cut : MessageFor(status);
 
         void Start()
         {
@@ -70,6 +80,7 @@ namespace Museum.Guide
                 r.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(Conversation.RequestJson()));
                 r.downloadHandler = handler;
                 r.SetRequestHeader("Content-Type", "application/json");
+                r.timeout = TimeoutSeconds;
                 r.SendWebRequest();
                 while (!r.isDone)
                 {
@@ -79,8 +90,9 @@ namespace Museum.Guide
                 Drain(handler, ref ended);
                 if (!ended)
                 {
-                    if (r.responseCode == 200) Conversation.EndGuide();
-                    else Conversation.Fail(MessageFor(r.responseCode));
+                    var message = EndMessage(false, r.responseCode, r.result == UnityWebRequest.Result.Success);
+                    if (message == null) Conversation.EndGuide();
+                    else Conversation.Fail(message);
                     if (r.responseCode == 404) Session.RestartAfterNotFound();
                 }
             }
