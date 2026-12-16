@@ -123,7 +123,7 @@ needs another source for it.
 
 ### Movement
 
-- VR: teleport by default, smooth locomotion and snap turn as options.
+- VR: teleport by default, smooth locomotion and snap turn as options. Smooth locomotion darkens the edges of the view (tunneling vignette).
 - PC: WASD + mouse look, click to interact.
 - `node:` anchors are the places the live visit and the plan refer to: "move to node X" teleports there; the player's
   current node is the nearest anchor in the current room.
